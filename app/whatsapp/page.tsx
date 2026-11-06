@@ -85,7 +85,6 @@ export default function WhatsAppOrder() {
     const itemsText = selectedItems.join('%0A');
     const freePromoText = isPersonalizedUnlocked ? '%0A*CONTRAETIQUETA PERSONALITZADA GRATUÏTA INCLOSA*' : '';
 
-    // Missatge net amb TOTAL
     const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL: ${grandTotal.toFixed(2)} EUR`;
 
     const sellerWhatsappUrl = `https://wa.me/34640543626?text=${sellerMessage}`;
@@ -399,7 +398,12 @@ export default function WhatsAppOrder() {
       {selectedImage && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px' }}>
           <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}>
-            <button onClick={() => setSelectedImage(null)} style={{ position: 'absolute', top: '-40px', right: 0, color: '#fff', background: 'none', border: 'none', fontSize: '28px', cursor: 'pointer' }}>&times;</button>
+            <button 
+              onClick={() => setSelectedImage(null)} 
+              style={{ position: 'absolute', top: '-40px', right: 0, color: '#fff', background: 'none', border: 'none', fontSize: '28px', cursor: 'pointer' }}
+            >
+              &times;
+            </button>
             <img src={selectedImage} alt="Etiqueta Ampliada" style={{ maxWidth: '100%', maxHeight: '85vh', objectFit: 'contain', borderRadius: '12px' }} />
           </div>
         </div>

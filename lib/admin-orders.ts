@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { allocateItems } from './campaign';
-import { sendOrderEmail } from './email';
+import { sendOrderEmailSafely } from './order-notifications';
 import { createTokenRecords, getOrder, updateOrder } from './orders';
 import { buildAllocationInputs } from './validation';
 import type { Order, OrderStatus } from './types';
@@ -45,41 +45,12 @@ export async function confirmManualOrder(orderId: string): Promise<AdminActionRe
   }
 
   if (!current.emailSentAt) {
-    const result = await trySendOrderEmail(current);
+    const result = await sendOrderEmailSafely(current);
     current = result.order;
     emailWarning = result.emailWarning;
   }
 
   return { order: current, emailWarning };
-}
-
-/**
- * Attempts to send the order email. Never throws: delivery problems are stored
- * on the order and returned as a warning so the caller keeps the confirmed order.
- */
-async function trySendOrderEmail(order: Order): Promise<AdminActionResult> {
-  try {
-    await sendOrderEmail(order);
-    const updated = await updateOrder(order.id, (value) => ({
-      ...value,
-      emailSentAt: new Date().toISOString(),
-      emailError: undefined,
-    }));
-    return { order: updated };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const trimmed = message.slice(0, 500);
-    try {
-      const updated = await updateOrder(order.id, (value) => ({
-        ...value,
-        emailError: trimmed,
-      }));
-      return { order: updated, emailWarning: trimmed };
-    } catch (persistError) {
-      console.error('No se pudo guardar el error de correo:', persistError);
-      return { order: { ...order, emailError: trimmed }, emailWarning: trimmed };
-    }
-  }
 }
 
 export async function resendOrderEmail(orderId: string): Promise<AdminActionResult> {
@@ -88,7 +59,7 @@ export async function resendOrderEmail(orderId: string): Promise<AdminActionResu
   if (order.items.length === 0) {
     throw new Error('Primero confirma el pedido para asignar las botellas.');
   }
-  return trySendOrderEmail(order);
+  return sendOrderEmailSafely(order);
 }
 
 export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {

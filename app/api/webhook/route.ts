@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { buildAllocationInputs } from '../../../lib/validation';
 import { allocateItems } from '../../../lib/campaign';
+import { sendOrderEmailSafely } from '../../../lib/order-notifications';
 import {
   createTokenRecords,
   getOrder,
@@ -10,7 +11,6 @@ import {
   markWebhookEvent,
   updateOrder,
 } from '../../../lib/orders';
-import { sendOrderEmail } from '../../../lib/email';
 import type { Order } from '../../../lib/types';
 
 export const runtime = 'nodejs';
@@ -81,20 +81,12 @@ async function processPaidSession(session: Stripe.Checkout.Session): Promise<voi
   }
 
   if (!paidOrder.emailSentAt) {
-    try {
-      await sendOrderEmail(paidOrder);
-      paidOrder = await updateOrder(paidOrder.id, (current) => ({
-        ...current,
-        emailSentAt: new Date().toISOString(),
-        emailError: undefined,
-      }));
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      await updateOrder(paidOrder.id, (current) => ({
-        ...current,
-        emailError: message.slice(0, 500),
-      }));
-      throw error;
+    // Si el correo falla no se relanza el error: el pedido ya está pagado y
+    // las botellas asignadas. Stripe no debe reintentar el webhook por esto.
+    const result = await sendOrderEmailSafely(paidOrder);
+    paidOrder = result.order;
+    if (result.emailWarning) {
+      console.warn(`Webhook: correo no enviado para ${paidOrder.id}: ${result.emailWarning}`);
     }
   }
 }
