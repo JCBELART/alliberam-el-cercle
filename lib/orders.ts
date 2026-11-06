@@ -74,12 +74,16 @@ export async function createOrder(
     };
     try {
       await writeJson(orderPath(order.id), order, { createOnly: true });
-      await updateIndex(order);
-      return order;
     } catch (error) {
       if (error instanceof AlreadyExistsError) continue;
       throw error;
     }
+    try {
+      await updateIndex(order);
+    } catch (error) {
+      console.error(`No se pudo indexar el pedido ${order.id}:`, error);
+    }
+    return order;
   }
   throw new Error('No se ha podido generar un identificador de pedido único.');
 }
@@ -93,7 +97,7 @@ export async function getOrder(id: string): Promise<Order | null> {
 export async function updateOrder(
   id: string,
   mutator: (order: Order) => Order,
-  attempts = 12
+  attempts = 8
 ): Promise<Order> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const stored = await readJson<Order>(orderPath(id));
@@ -102,19 +106,38 @@ export async function updateOrder(
     next.updatedAt = new Date().toISOString();
     try {
       await writeJson(orderPath(id), next, { etag: stored.etag });
-      await updateIndex(next);
-      return next;
     } catch (error) {
-      if ((error as { name?: string })?.name === 'PreconditionFailedError') continue;
+      if ((error as { name?: string })?.name === 'PreconditionFailedError') {
+        await delay(40 * (attempt + 1));
+        continue;
+      }
       throw error;
     }
+
+    // El pedido ya está guardado: si el índice falla no se debe deshacer ni
+    // repetir la escritura (el índice se puede reconstruir).
+    try {
+      await updateIndex(next);
+    } catch (error) {
+      console.error(`No se pudo actualizar el índice de pedidos (${id}):`, error);
+    }
+    return next;
   }
   throw new Error('No se ha podido actualizar el pedido por concurrencia.');
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export async function listOrders(): Promise<OrderSummary[]> {
   const stored = await readJson<OrderSummary[]>(INDEX_PATH);
-  return stored?.data ?? [];
+  if (stored) return stored.data;
+  // Si el índice no existe (primer arranque o escritura fallida), se reconstruye
+  // a partir de los pedidos para no ocultar ventas en el panel.
+  return rebuildOrderIndex();
 }
 
 export async function rebuildOrderIndex(): Promise<OrderSummary[]> {

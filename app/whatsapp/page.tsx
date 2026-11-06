@@ -70,7 +70,7 @@ export default function WhatsAppOrder() {
     }
 
     if (!clientPhone || clientPhone.trim().length < 9) {
-      alert('Per favor, introdueix un número de telèfon vàlid del client.');
+      alert('Per favor, introdueix un número de telèfon vàlid.');
       return;
     }
 
@@ -85,24 +85,12 @@ export default function WhatsAppOrder() {
     const itemsText = selectedItems.join('%0A');
     const freePromoText = isPersonalizedUnlocked ? '%0A*CONTRAETIQUETA PERSONALITZADA GRATUÏTA INCLOSA*' : '';
 
-    // 1. Missatge per a tu (Venedor: 640543626) -> COBRAR EN MÀ
-    const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A COBRAR EN MÀ: ${grandTotal.toFixed(2)} EUR`;
+    // Missatge net amb TOTAL
+    const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL: ${grandTotal.toFixed(2)} EUR`;
 
-    // 2. Missatge per al Client -> PAGAR EN MÀ
-    const clientMessage = `Hola ${clientName || ''}! Resum de la teva comanda d'ALLIBERA'M:%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A PAGAR EN MÀ: ${grandTotal.toFixed(2)} EUR%0A%0AGràcies per la teva confiança! Et portarem la comanda properament.`;
-
-    // Netejar el telèfon del client per a la URL
-    const cleanClientPhone = clientPhone.replace(/\s+/g, '').replace('+', '');
-
-    // Obrir el teu WhatsApp de venedor (34640543626) amb COBRAR
     const sellerWhatsappUrl = `https://wa.me/34640543626?text=${sellerMessage}`;
     window.open(sellerWhatsappUrl, '_blank');
 
-    // Obrir el WhatsApp del client amb PAGAR
-    const clientWhatsappUrl = `https://wa.me/34${cleanClientPhone}?text=${clientMessage}`;
-    window.open(clientWhatsappUrl, '_blank');
-
-    // Activar la pantalla de gràcies amb el botó de sortir a Google
     setOrderCompleted(true);
   };
 
@@ -376,7 +364,7 @@ export default function WhatsAppOrder() {
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', fontSize: '16px', fontWeight: 'bold' }}>
             <span>AMPOLLES: {totalBottles}</span>
-            <span style={{ color: '#d4af37' }}>TOTAL A PAGAR EN MÀ: {grandTotal.toFixed(2)} €</span>
+            <span style={{ color: '#d4af37' }}>TOTAL: {grandTotal.toFixed(2)} €</span>
           </div>
 
           <button

@@ -71,6 +71,12 @@ function hashContent(content: string): string {
   return '"' + createHash('sha1').update(content).digest('hex') + '"';
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 function isPreconditionError(error: unknown): boolean {
   const name = (error as { name?: string })?.name ?? '';
   const message = (error as { message?: string })?.message ?? '';
@@ -142,7 +148,7 @@ async function writeBlob<T>(
       addRandomSuffix: false,
       allowOverwrite: !options.createOnly,
       contentType: 'application/json',
-      cacheControlMaxAge: 60,
+      cacheControlMaxAge: 0,
       ...(options.etag ? { ifMatch: options.etag } : {}),
     });
     return result.etag;
@@ -175,7 +181,7 @@ export async function updateJson<T>(
   pathname: string,
   fallback: T,
   mutator: (current: T) => T,
-  attempts = 12
+  attempts = 8
 ): Promise<T> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const stored = await readJson<T>(pathname);
@@ -185,8 +191,12 @@ export async function updateJson<T>(
       await writeJson(pathname, next, stored ? { etag: stored.etag } : { createOnly: true });
       return next;
     } catch (error) {
-      if (error instanceof PreconditionFailedError) continue;
-      if (error instanceof AlreadyExistsError) continue;
+      if (error instanceof PreconditionFailedError || error instanceof AlreadyExistsError) {
+        // Espera creciente: da tiempo a que la caché de lectura y las escrituras
+        // concurrentes se estabilicen antes de volver a intentarlo.
+        await sleep(40 * (attempt + 1) + Math.floor(Math.random() * 40));
+        continue;
+      }
       throw error;
     }
   }

@@ -68,7 +68,8 @@ export async function POST(request: Request) {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      locale: 'ca',
+      // Stripe Checkout no admite catalán: usamos español para el formulario de pago.
+      locale: 'es',
       customer_email: input.customer.email,
       client_reference_id: order.id,
       metadata: { orderId: order.id },
