@@ -20,12 +20,6 @@ export type EmailDeliveryResult = {
 export async function sendOrderEmailSafely(order: Order): Promise<EmailDeliveryResult> {
   try {
     await sendOrderEmail(order);
-    const updated = await updateOrder(order.id, (value) => ({
-      ...value,
-      emailSentAt: new Date().toISOString(),
-      emailError: undefined,
-    }));
-    return { order: updated };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const trimmed = message.slice(0, 500);
@@ -39,5 +33,21 @@ export async function sendOrderEmailSafely(order: Order): Promise<EmailDeliveryR
       console.error('No se pudo guardar el error de correo:', persistError);
       return { order: { ...order, emailError: trimmed }, emailWarning: trimmed };
     }
+  }
+
+  // El correo ya se ha entregado a Resend: si falla el guardado del acuse, no
+  // es un fallo de envío y no debe mostrarse como aviso al administrador.
+  try {
+    const updated = await updateOrder(order.id, (value) => ({
+      ...value,
+      emailSentAt: new Date().toISOString(),
+      emailError: undefined,
+    }));
+    return { order: updated };
+  } catch (persistError) {
+    console.error('El correo se envió pero no se pudo guardar emailSentAt:', persistError);
+    return {
+      order: { ...order, emailSentAt: new Date().toISOString(), emailError: undefined },
+    };
   }
 }

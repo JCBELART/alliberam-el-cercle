@@ -97,7 +97,7 @@ export async function getOrder(id: string): Promise<Order | null> {
 export async function updateOrder(
   id: string,
   mutator: (order: Order) => Order,
-  attempts = 8
+  attempts = 6
 ): Promise<Order> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const stored = await readJson<Order>(orderPath(id));
@@ -108,7 +108,9 @@ export async function updateOrder(
       await writeJson(orderPath(id), next, { etag: stored.etag });
     } catch (error) {
       if ((error as { name?: string })?.name === 'PreconditionFailedError') {
-        await delay(40 * (attempt + 1));
+        // Espera creciente con jitter: el ETag de una escritura recién hecha
+        // puede tardar algo en ser visible al volver a leer el documento.
+        await delay(150 * 2 ** Math.min(attempt, 4) + Math.floor(Math.random() * 150));
         continue;
       }
       throw error;
@@ -116,14 +118,32 @@ export async function updateOrder(
 
     // El pedido ya está guardado: si el índice falla no se debe deshacer ni
     // repetir la escritura (el índice se puede reconstruir).
-    try {
-      await updateIndex(next);
-    } catch (error) {
-      console.error(`No se pudo actualizar el índice de pedidos (${id}):`, error);
-    }
+    await safeUpdateIndex(next, id);
     return next;
   }
-  throw new Error('No se ha podido actualizar el pedido por concurrencia.');
+
+  // Último recurso: guardar sobre la última versión leída sin comprobar ETag.
+  // Es preferible conservar el estado (por ejemplo emailSentAt o emailError) a
+  // perderlo; dos acciones de administración simultáneas sobre el mismo pedido
+  // son muy improbables en esta campaña.
+  const latest = await readJson<Order>(orderPath(id));
+  if (!latest) throw new Error(`Pedido ${id} no encontrado.`);
+  const next = mutator(structuredClone(latest.data));
+  next.updatedAt = new Date().toISOString();
+  console.warn(
+    `[orders] Escritura forzada del pedido ${id}: agotados los reintentos condicionales.`
+  );
+  await writeJson(orderPath(id), next);
+  await safeUpdateIndex(next, id);
+  return next;
+}
+
+async function safeUpdateIndex(order: Order, id: string): Promise<void> {
+  try {
+    await updateIndex(order);
+  } catch (error) {
+    console.error(`No se pudo actualizar el índice de pedidos (${id}):`, error);
+  }
 }
 
 function delay(ms: number): Promise<void> {
