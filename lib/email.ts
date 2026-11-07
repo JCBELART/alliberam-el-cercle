@@ -156,7 +156,7 @@ export async function sendOrderEmail(order: Order): Promise<{ id?: string }> {
 
           <p style="margin: 18px 0 30px 0; color: #999999; font-size: 12px; line-height: 1.5;">
             També pots escanejar el QR de la teva ampolla quan la rebis.<br>
-            Si necessites res, respon a aquest correu o truca’ns al 640 543 624.
+            Si necessites res, respon a aquest correu o truca’ns al 640 543 626.
           </p>
         </div>
 
@@ -164,7 +164,8 @@ export async function sendOrderEmail(order: Order): Promise<{ id?: string }> {
           <p style="margin: 0; font-size: 13px; color: #888888;">Cordialment,</p>
           <p style="margin: 5px 0 5px 0; font-size: 14px; color: #d4af37; font-weight: bold;">L’equip d’Allibera’m</p>
           <p style="margin: 15px 0 5px 0; font-size: 14px; color: #ffffff; font-weight: bold;">JOAN CARLES BELTRÁN ARTOLA</p>
-          <p style="margin: 0; font-size: 13px; color: #aaaaaa;">Tel: 640 543 624</p>
+          <p style="margin: 0; font-size: 13px; color: #aaaaaa;">Tel: 640 543 626</p>
+          <p style="margin: 3px 0 0 0; font-size: 13px; color: #aaaaaa;">joancarlesdisseny@hotmail.com</p>
         </div>
 
         <div style="border-top: 1px solid #222222; padding-top: 18px; margin-top: 24px; text-align: center;">
@@ -193,7 +194,9 @@ export async function sendOrderEmail(order: Order): Promise<{ id?: string }> {
   }
 
   const result = await resend.emails.send({
-    from: process.env.RESEND_FROM || 'El Cercle <onboarding@resend.dev>',
+    from:
+      process.env.RESEND_FROM ||
+      'ALLIBERA\'M - "EL CERCLE" <onboarding@resend.dev>',
     to: [order.customer.email],
     ...(process.env.RESEND_BCC ? { bcc: [process.env.RESEND_BCC] } : {}),
     replyTo: process.env.RESEND_REPLY_TO || 'hola@alliberamelcercle.digital',

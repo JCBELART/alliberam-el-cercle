@@ -23,7 +23,7 @@ export default function DesistimientoPage() {
           heading: '2. Com exercir-lo',
           paragraphs: [
             'Per exercir el dret de desistiment, has de notificar-nos la teva decisió de forma inequívoca abans que finalitzi el termini. Pots fer-ho per correu electrònic a hola@alliberamelcercle.digital o per correu postal a DELIFUSION FOOD & DRINK S.L., Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga).',
-            'Pots utilitzar el formulari model que trobaràs a continuació, tot i que no és obligatori. Si vols, també pots trucar-nos al 640 543 624 perquè et guiem.',
+            'Pots utilitzar el formulari model que trobaràs a continuació, tot i que no és obligatori. Si vols, també pots trucar-nos al 640 543 626 perquè et guiem.',
           ],
         },
         {

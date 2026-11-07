@@ -108,7 +108,7 @@ function ExperienciaContent() {
           <h1 style={{ fontFamily: 'serif', fontSize: '24px', margin: 0 }}>No hem trobat l_ampolla</h1>
           <p style={{ color: '#bdbdbd', fontSize: '15px', lineHeight: 1.6, margin: 0 }}>{error}</p>
           <p style={{ color: '#8a8a8a', fontSize: '13px', lineHeight: 1.6, margin: 0 }}>
-            Si acabes de comprar, espera uns minuts i torna a escanejar el QR. Si el problema continua, truca&apos;ns al 640 543 624.
+            Si acabes de comprar, espera uns minuts i torna a escanejar el QR. Si el problema continua, truca&apos;ns al 640 543 626.
           </p>
           <Link href="/" style={{ color: '#d4af37', fontSize: '14px' }}>
             Tornar a la botiga

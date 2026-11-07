@@ -16,7 +16,7 @@ export default function CondicionesPage() {
         {
           heading: '1. Identificació del venedor',
           paragraphs: [
-            'El venedor és DELIFUSION FOOD & DRINK S.L., NIF B16449233, amb domicili a Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Contacte: hola@alliberamelcercle.digital · 640 543 624.',
+            'El venedor és DELIFUSION FOOD & DRINK S.L., NIF B16449233, amb domicili a Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Contacte: hola@alliberamelcercle.digital · 640 543 626.',
           ],
         },
         {
@@ -45,7 +45,7 @@ export default function CondicionesPage() {
           heading: '5. Formes de pagament',
           paragraphs: [
             'Targeta de crèdit o dèbit, Apple Pay i Google Pay mitjançant Stripe. El càrrec es fa en euros i Stripe aplica els mecanismes de seguretat i autenticació reforçada (3D Secure) quan correspongui.',
-            'Bizum: el client fa l’enviament al número 640 543 624 indicant el nom i el codi de comanda al concepte. La comanda queda pendent fins que verifiquem manualment l’arribada de l’import. En confirmar-la, s’assignen les ampolles i s’envia el certificat. Si no es rep el Bizum en un termini raonable, la comanda es pot cancel·lar.',
+            'Bizum: el client fa l’enviament al número 640 543 626 indicant el nom i el codi de comanda al concepte. La comanda queda pendent fins que verifiquem manualment l’arribada de l’import. En confirmar-la, s’assignen les ampolles i s’envia el certificat. Si no es rep el Bizum en un termini raonable, la comanda es pot cancel·lar.',
           ],
         },
         {
@@ -65,13 +65,13 @@ export default function CondicionesPage() {
         {
           heading: '8. Devolucions i incidències',
           paragraphs: [
-            'Si el producte arriba malmès o no coincideix amb el que has demanat, contacta amb nosaltres a hola@alliberamelcercle.digital o al 640 543 624 en un termini de 14 dies, adjuntant fotografies i el número de comanda. Ens farem càrrec de la recollida i et reenviarem el producte o et retornarem l’import.',
+            'Si el producte arriba malmès o no coincideix amb el que has demanat, contacta amb nosaltres a hola@alliberamelcercle.digital o al 640 543 626 en un termini de 14 dies, adjuntant fotografies i el número de comanda. Ens farem càrrec de la recollida i et reenviarem el producte o et retornarem l’import.',
           ],
         },
         {
           heading: '9. Atenció al client i resolució de conflictes',
           paragraphs: [
-            'Per a qualsevol consulta o reclamació pots escriure a hola@alliberamelcercle.digital o trucar al 640 543 624. Et responem en el termini més breu possible i, en tot cas, en el termini legalment establert.',
+            'Per a qualsevol consulta o reclamació pots escriure a hola@alliberamelcercle.digital o trucar al 640 543 626. Et responem en el termini més breu possible i, en tot cas, en el termini legalment establert.',
             'Aquestes condicions es regeixen per la legislació espanyola. Com a consumidor pots adreçar-te als jutjats del teu domicili. També pots utilitzar la plataforma europea de resolució de litigis en línia.',
           ],
         },

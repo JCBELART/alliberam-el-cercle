@@ -192,6 +192,17 @@ export async function updateJson<T>(
       return next;
     } catch (error) {
       if (error instanceof PreconditionFailedError || error instanceof AlreadyExistsError) {
+        console.warn(
+          '[blob-retry]',
+          pathname,
+          'attempt',
+          attempt,
+          'etag',
+          stored?.etag,
+          'error',
+          (error as Error)?.name,
+          (error as Error)?.message
+        );
         // Espera creciente: da tiempo a que la caché de lectura y las escrituras
         // concurrentes se estabilicen antes de volver a intentarlo.
         await sleep(40 * (attempt + 1) + Math.floor(Math.random() * 40));

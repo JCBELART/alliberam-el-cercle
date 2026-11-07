@@ -16,7 +16,7 @@ export default function PrivacidadPage() {
         {
           heading: '1. Responsable del tractament',
           paragraphs: [
-            'El responsable del tractament de les teves dades és DELIFUSION FOOD & DRINK S.L., NIF B16449233, Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Pots contactar-nos a hola@alliberamelcercle.digital o al 640 543 624.',
+            'El responsable del tractament de les teves dades és DELIFUSION FOOD & DRINK S.L., NIF B16449233, Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Pots contactar-nos a hola@alliberamelcercle.digital o al 640 543 626.',
           ],
         },
         {

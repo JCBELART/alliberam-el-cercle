@@ -389,7 +389,7 @@ export default function Home() {
 
       {/* BADGE FLOTANTE DE DUDAS */}
       <a
-        href="tel:640543624"
+        href="tel:640543626"
         style={{
           position: 'fixed',
           top: '50%',
@@ -432,7 +432,7 @@ export default function Home() {
           DUBTES?
         </span>
         <span style={{ fontSize: '22px', fontWeight: '900', margin: '10px 0 6px 0', letterSpacing: '1px' }}>
-          640 543 624
+          640 543 626
         </span>
         <span style={{ fontSize: '15px', fontWeight: '800', opacity: 0.9, textTransform: 'uppercase' }}>
           (JOAN CARLES)
@@ -1165,7 +1165,7 @@ export default function Home() {
                   disabled={!acceptsTerms || !salesOpen}
                   style={{ ...glassButtonStyle, padding: '20px', fontSize: '18px', backgroundColor: 'rgba(0, 168, 150, 0.25)', border: '2px solid #00a896', opacity: !acceptsTerms || !salesOpen ? 0.45 : 1, cursor: !acceptsTerms || !salesOpen ? 'not-allowed' : 'pointer' }}
                 >
-                  PAGAR AMB BIZUM (MÒBIL: 640 543 624)
+                  PAGAR AMB BIZUM (MÒBIL: 640 543 626)
                 </button>
                 <button
                   onClick={handleStripeCheckout}
@@ -1235,7 +1235,7 @@ export default function Home() {
                   al número:
                 </p>
                 <div style={{ backgroundColor: '#000', border: '2px solid #00a896', padding: '14px', borderRadius: '16px', fontSize: '24px', fontWeight: 'bold', color: '#00a896', letterSpacing: '2px' }}>
-                  640 543 624
+                  640 543 626
                 </div>
                 <div style={{ backgroundColor: '#111111', border: '1px solid #333333', borderRadius: '14px', padding: '14px', textAlign: 'left', fontSize: '13px', color: '#cccccc', lineHeight: 1.7 }}>
                   <div><strong style={{ color: '#d4af37' }}>Concepte:</strong> {manualOrder.id}</div>
@@ -1258,7 +1258,7 @@ export default function Home() {
                   Per finalitzar la comanda de <strong>{grandTotal.toFixed(2)} €</strong>, realitza un Bizum al següent número de mòbil:
                 </p>
                 <div style={{ backgroundColor: '#000', border: '2px solid #00a896', padding: '16px', borderRadius: '16px', fontSize: '24px', fontWeight: 'bold', color: '#00a896', letterSpacing: '2px' }}>
-                  640 543 624
+                  640 543 626
                 </div>
                 <div style={{ backgroundColor: '#111111', border: '1px solid #333333', borderRadius: '14px', padding: '14px', textAlign: 'left', fontSize: '13px', color: '#cccccc', lineHeight: 1.7 }}>
                   <div><strong style={{ color: '#d4af37' }}>Import:</strong> {grandTotal.toFixed(2).replace('.', ',')} €</div>

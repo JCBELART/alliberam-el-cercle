@@ -39,7 +39,7 @@ export default function SiteFooter() {
           DELIFUSION FOOD &amp; DRINK S.L. · NIF B16449233 · Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga)
         </p>
         <p style={{ margin: '4px 0 0 0' }}>
-          640 543 624 · hola@alliberamelcercle.digital
+          640 543 626 · hola@alliberamelcercle.digital
         </p>
         <p style={{ margin: '8px 0 0 0', color: '#4f4f4f' }}>
           Consum responsable. Venda exclusiva a persones majors de 18 anys. © 2026 Allibera&apos;m · El Cercle.

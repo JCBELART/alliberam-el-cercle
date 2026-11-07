@@ -157,7 +157,7 @@ function GraciesContent() {
           <>
             <p style={{ fontSize: '15px', color: '#f87171', margin: 0, lineHeight: 1.6 }}>{error}</p>
             <p style={{ fontSize: '13px', color: '#aaaaaa', margin: 0, lineHeight: 1.6 }}>
-              Si el pagament s&apos;ha fet correctament, rebràs igualment el correu amb el certificat. També pots trucar-nos al 640 543 624.
+              Si el pagament s&apos;ha fet correctament, rebràs igualment el correu amb el certificat. També pots trucar-nos al 640 543 626.
             </p>
           </>
         ) : !order ? (

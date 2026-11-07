@@ -17,7 +17,7 @@ export default function AvisoLegalPage() {
           heading: '1. Titular del lloc web',
           paragraphs: [
             'En compliment de l’article 10 de la Llei 34/2002, de Serveis de la Societat de la Informació i de Comerç Electrònic (LSSI-CE), s’informa que aquest lloc web és titularitat de DELIFUSION FOOD & DRINK S.L., amb NIF B16449233 i domicili social a Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga), Espanya.',
-            'Correu electrònic de contacte: hola@alliberamelcercle.digital. Telèfon: 640 543 624.',
+            'Correu electrònic de contacte: hola@alliberamelcercle.digital. Telèfon: 640 543 626.',
           ],
         },
         {

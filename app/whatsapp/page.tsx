@@ -85,11 +85,25 @@ export default function WhatsAppOrder() {
     const itemsText = selectedItems.join('%0A');
     const freePromoText = isPersonalizedUnlocked ? '%0A*CONTRAETIQUETA PERSONALITZADA GRATUÏTA INCLOSA*' : '';
 
-    const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL: ${grandTotal.toFixed(2)} EUR`;
+    // ACCISIÓ 1: Missatge per al Client (Rebut amb TOTAL A PAGAR)
+    const clientMessage = `Hola ${clientName || ''}! Resum de la teva comanda d'ALLIBERA'M (Pagament en mà):%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A PAGAR: ${grandTotal.toFixed(2)} EUR%0A%0AGràcies per la teva confiança! Et portarem la comanda properament.`;
 
-    const sellerWhatsappUrl = `https://wa.me/34640543626?text=${sellerMessage}`;
-    window.open(sellerWhatsappUrl, '_blank');
+    // ACCISIÓ 2: Missatge per a tu com a venedor (Amb TOTAL A COBRAR i telèfon del client)
+    const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A COBRAR: ${grandTotal.toFixed(2)} EUR`;
 
+    const cleanPhone = clientPhone.replace(/\s+/g, '').replace('+', '');
+
+    // 1. Obrir el WhatsApp del client de manera automàtica
+    const clientWhatsappUrl = `https://wa.me/34${cleanPhone}?text=${clientMessage}`;
+    window.open(clientWhatsappUrl, '_blank');
+
+    // 2. Obrir el teu WhatsApp de negoci (34640543626) en segon pla amb un petit retard
+    setTimeout(() => {
+      const sellerWhatsappUrl = `https://wa.me/34640543626?text=${sellerMessage}`;
+      window.open(sellerWhatsappUrl, '_blank');
+    }, 300);
+
+    // Mostrem la pantalla de gràcies a l'usuari
     setOrderCompleted(true);
   };
 
@@ -158,47 +172,28 @@ export default function WhatsAppOrder() {
           <p style={{ fontSize: '16px', color: '#ccc', lineHeight: '1.6', margin: 0 }}>
             En breu et trucarem per portar-te la comanda a casa teva. <strong style={{ color: '#fff' }}>SALUT!</strong>
           </p>
-          <div style={{ display: 'flex', gap: '12px', marginTop: '20px', width: '100%', justifyContent: 'center' }}>
-            <button
-              onClick={() => {
-                setOrderCompleted(false);
-                setQuantities({ barcelona: 0, girona: 0, lleida: 0, segadors: 0, tarragona: 0, bruc: 0 });
-                setClientPhone('');
-                setClientName('');
-              }}
-              style={{
-                padding: '12px 24px',
-                borderRadius: '100px',
-                backgroundColor: '#d4af37',
-                color: '#000',
-                fontWeight: 'bold',
-                border: 'none',
-                cursor: 'pointer',
-                textTransform: 'uppercase',
-                letterSpacing: '1px'
-              }}
-            >
-              Fer una altra comanda
-            </button>
-            <button
-              onClick={() => {
-                window.location.href = 'https://www.google.com/';
-              }}
-              style={{
-                padding: '12px 24px',
-                borderRadius: '100px',
-                backgroundColor: '#333333',
-                color: '#ffffff',
-                fontWeight: 'bold',
-                border: '1px solid #555',
-                cursor: 'pointer',
-                textTransform: 'uppercase',
-                letterSpacing: '1px'
-              }}
-            >
-              Sortir
-            </button>
-          </div>
+          <button
+            onClick={() => {
+              setOrderCompleted(false);
+              setQuantities({ barcelona: 0, girona: 0, lleida: 0, segadors: 0, tarragona: 0, bruc: 0 });
+              setClientPhone('');
+              setClientName('');
+            }}
+            style={{
+              marginTop: '20px',
+              padding: '12px 28px',
+              borderRadius: '100px',
+              backgroundColor: '#d4af37',
+              color: '#000',
+              fontWeight: 'bold',
+              border: 'none',
+              cursor: 'pointer',
+              textTransform: 'uppercase',
+              letterSpacing: '1px'
+            }}
+          >
+            Fer una altra comanda
+          </button>
         </div>
       </div>
     );
@@ -363,7 +358,7 @@ export default function WhatsAppOrder() {
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', fontSize: '16px', fontWeight: 'bold' }}>
             <span>AMPOLLES: {totalBottles}</span>
-            <span style={{ color: '#d4af37' }}>TOTAL: {grandTotal.toFixed(2)} €</span>
+            <span style={{ color: '#d4af37' }}>TOTAL A PAGAR EN MÀ: {grandTotal.toFixed(2)} €</span>
           </div>
 
           <button
@@ -398,12 +393,7 @@ export default function WhatsAppOrder() {
       {selectedImage && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px' }}>
           <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}>
-            <button 
-              onClick={() => setSelectedImage(null)} 
-              style={{ position: 'absolute', top: '-40px', right: 0, color: '#fff', background: 'none', border: 'none', fontSize: '28px', cursor: 'pointer' }}
-            >
-              &times;
-            </button>
+            <button onClick={() => setSelectedImage(null)} style={{ position: 'absolute', top: '-40px', right: 0, color: '#fff', background: 'none', border: 'none', fontSize: '28px', cursor: 'pointer' }}>&times;</button>
             <img src={selectedImage} alt="Etiqueta Ampliada" style={{ maxWidth: '100%', maxHeight: '85vh', objectFit: 'contain', borderRadius: '12px' }} />
           </div>
         </div>
