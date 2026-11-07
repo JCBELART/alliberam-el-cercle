@@ -18,10 +18,28 @@ const LABELS: LabelOption[] = [
   { id: 'bruc', name: 'El Timbaler del Bruc', location: 'El Bruc', image: '/TAMBOLIRE_BRUC.jpg' }
 ];
 
+const SELLER_WHATSAPP = '34640543626';
+
+/**
+ * Convierte el teléfono escrito por el cliente al formato que espera wa.me:
+ * solo dígitos, con prefijo internacional y sin el signo +.
+ */
+function toWhatsAppNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0034')) return `34${digits.slice(4)}`;
+  if (digits.startsWith('34') && digits.length >= 11) return digits;
+  if (digits.length === 9) return `34${digits}`;
+  return `34${digits}`;
+}
+
 export default function WhatsAppOrder() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [clientPhone, setClientPhone] = useState<string>('');
   const [clientName, setClientName] = useState<string>('');
+  const [clientAddress, setClientAddress] = useState<string>('');
+  const [clientCity, setClientCity] = useState<string>('');
+  const [clientPostalCode, setClientPostalCode] = useState<string>('');
   const [orderCompleted, setOrderCompleted] = useState<boolean>(false);
 
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({
@@ -63,45 +81,97 @@ export default function WhatsAppOrder() {
     }));
   };
 
+  const orderLines = Object.entries(quantities)
+    .filter(([_, qty]) => qty > 0)
+    .map(([id, qty]) => {
+      const labelName = LABELS.find(l => l.id === id)?.name || id;
+      return `- ${qty}x ${labelName} (${wineTypes[id]})`;
+    });
+
+  const promoLine = isPersonalizedUnlocked
+    ? '*CONTRAETIQUETA PERSONALITZADA GRATUÏTA INCLOSA*'
+    : '';
+
+  const totalText = grandTotal.toFixed(2).replace('.', ',') + ' €';
+
+  const clientMessage = [
+    `Hola ${clientName || ''}! Resum de la teva comanda d'ALLIBERA'M (Pagament en mà):`,
+    '',
+    ...orderLines,
+    ...(promoLine ? ['', promoLine] : []),
+    '',
+    `AMPOLLES: ${totalBottles}`,
+    `TOTAL A PAGAR EN MÀ: ${totalText}`,
+    '',
+    "Gràcies per la teva confiança! Et portarem la comanda properament."
+  ].join('\n');
+
+  const sellerMessage = [
+    'NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):',
+    '',
+    `Client: ${clientName || 'No especificat'}`,
+    `Telèfon: ${clientPhone}`,
+    `Adreça: ${clientAddress || 'No especificada'}`,
+    `Població: ${clientCity || 'No especificada'}`,
+    `Codi postal: ${clientPostalCode || 'No especificat'}`,
+    '',
+    ...orderLines,
+    ...(promoLine ? ['', promoLine] : []),
+    '',
+    `AMPOLLES: ${totalBottles}`,
+    `TOTAL A COBRAR EN MÀ: ${totalText}`
+  ].join('\n');
+
+  const resetForm = () => {
+    setOrderCompleted(false);
+    setQuantities({ barcelona: 0, girona: 0, lleida: 0, segadors: 0, tarragona: 0, bruc: 0 });
+    setClientPhone('');
+    setClientName('');
+    setClientAddress('');
+    setClientCity('');
+    setClientPostalCode('');
+  };
+
+  const openWhatsApp = (phone: string, message: string) =>
+    `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
   const handleSendWhatsApp = () => {
     if (totalBottles === 0) {
       alert('Per favor, selecciona almenys 1 ampolla.');
       return;
     }
 
-    if (!clientPhone || clientPhone.trim().length < 9) {
+    if (!clientName.trim()) {
+      alert('Per favor, introdueix el teu nom i cognoms.');
+      return;
+    }
+
+    const clientWhatsappNumber = toWhatsAppNumber(clientPhone);
+    if (clientPhone.trim().length < 9 || clientWhatsappNumber.length < 10) {
       alert('Per favor, introdueix un número de telèfon vàlid.');
       return;
     }
 
-    const selectedItems = Object.entries(quantities)
-      .filter(([_, qty]) => qty > 0)
-      .map(([id, qty]) => {
-        const labelName = LABELS.find(l => l.id === id)?.name || id;
-        const type = wineTypes[id];
-        return `- ${qty}x ${labelName} (${type})`;
-      });
+    if (!clientAddress.trim()) {
+      alert('Per favor, introdueix l\'adreça on t\'hem de portar la comanda.');
+      return;
+    }
 
-    const itemsText = selectedItems.join('%0A');
-    const freePromoText = isPersonalizedUnlocked ? '%0A*CONTRAETIQUETA PERSONALITZADA GRATUÏTA INCLOSA*' : '';
+    if (!clientCity.trim()) {
+      alert('Per favor, introdueix la població.');
+      return;
+    }
 
-    // ACCISIÓ 1: Missatge per al Client (Rebut amb TOTAL A PAGAR)
-    const clientMessage = `Hola ${clientName || ''}! Resum de la teva comanda d'ALLIBERA'M (Pagament en mà):%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A PAGAR: ${grandTotal.toFixed(2)} EUR%0A%0AGràcies per la teva confiança! Et portarem la comanda properament.`;
+    if (!/^\d{4,5}$/.test(clientPostalCode.trim())) {
+      alert('Per favor, introdueix un codi postal vàlid.');
+      return;
+    }
 
-    // ACCISIÓ 2: Missatge per a tu com a venedor (Amb TOTAL A COBRAR i telèfon del client)
-    const sellerMessage = `NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):%0A%0AClient: ${clientName || 'No especificat'}%0ATelèfon: ${clientPhone}%0A%0A${itemsText}%0A${freePromoText}%0A%0AAMPOLLES: ${totalBottles}%0ATOTAL A COBRAR: ${grandTotal.toFixed(2)} EUR`;
+    // 1. WhatsApp del venedor (34 640 543 626): la comanda amb totes les dades.
+    window.open(openWhatsApp(SELLER_WHATSAPP, sellerMessage), '_blank');
 
-    const cleanPhone = clientPhone.replace(/\s+/g, '').replace('+', '');
-
-    // 1. Obrir el WhatsApp del client de manera automàtica
-    const clientWhatsappUrl = `https://wa.me/34${cleanPhone}?text=${clientMessage}`;
-    window.open(clientWhatsappUrl, '_blank');
-
-    // 2. Obrir el teu WhatsApp de negoci (34640543626) en segon pla amb un petit retard
-    setTimeout(() => {
-      const sellerWhatsappUrl = `https://wa.me/34640543626?text=${sellerMessage}`;
-      window.open(sellerWhatsappUrl, '_blank');
-    }, 300);
+    // 2. WhatsApp del client amb el resum i el total a pagar en mà.
+    window.open(openWhatsApp(clientWhatsappNumber, clientMessage), '_blank');
 
     // Mostrem la pantalla de gràcies a l'usuari
     setOrderCompleted(true);
@@ -148,6 +218,25 @@ export default function WhatsAppOrder() {
     backdropFilter: 'blur(20px)'
   };
 
+  const primaryButtonStyle: React.CSSProperties = {
+    padding: '12px 28px',
+    borderRadius: '100px',
+    backgroundColor: '#d4af37',
+    color: '#000',
+    fontWeight: 'bold',
+    border: 'none',
+    cursor: 'pointer',
+    textTransform: 'uppercase',
+    letterSpacing: '1px'
+  };
+
+  const secondaryButtonStyle: React.CSSProperties = {
+    ...primaryButtonStyle,
+    backgroundColor: 'transparent',
+    color: '#ffffff',
+    border: '2px solid rgba(255, 255, 255, 0.6)'
+  };
+
   if (orderCompleted) {
     return (
       <div style={{
@@ -172,28 +261,14 @@ export default function WhatsAppOrder() {
           <p style={{ fontSize: '16px', color: '#ccc', lineHeight: '1.6', margin: 0 }}>
             En breu et trucarem per portar-te la comanda a casa teva. <strong style={{ color: '#fff' }}>SALUT!</strong>
           </p>
-          <button
-            onClick={() => {
-              setOrderCompleted(false);
-              setQuantities({ barcelona: 0, girona: 0, lleida: 0, segadors: 0, tarragona: 0, bruc: 0 });
-              setClientPhone('');
-              setClientName('');
-            }}
-            style={{
-              marginTop: '20px',
-              padding: '12px 28px',
-              borderRadius: '100px',
-              backgroundColor: '#d4af37',
-              color: '#000',
-              fontWeight: 'bold',
-              border: 'none',
-              cursor: 'pointer',
-              textTransform: 'uppercase',
-              letterSpacing: '1px'
-            }}
-          >
-            Fer una altra comanda
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center', marginTop: '20px' }}>
+            <button onClick={resetForm} style={primaryButtonStyle}>
+              Tornar a comprar
+            </button>
+            <button onClick={() => { window.location.href = 'https://www.google.com'; }} style={secondaryButtonStyle}>
+              Sortir
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -338,6 +413,77 @@ export default function WhatsAppOrder() {
               />
             </div>
           </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+              ADREÇA D'ENTREGA *:
+            </label>
+            <input
+              type="text"
+              value={clientAddress}
+              onChange={(e) => setClientAddress(e.target.value)}
+              placeholder="CARRER, NÚMERO, PIS"
+              style={{
+                width: '100%',
+                backgroundColor: '#141414',
+                border: '1px solid #444',
+                borderRadius: '12px',
+                padding: '14px',
+                color: '#ffffff',
+                fontSize: '15px',
+                outline: 'none',
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                POBLACIÓ *:
+              </label>
+              <input
+                type="text"
+                value={clientCity}
+                onChange={(e) => setClientCity(e.target.value)}
+                placeholder="POBLACIÓ"
+                style={{
+                  width: '100%',
+                  backgroundColor: '#141414',
+                  border: '1px solid #444',
+                  borderRadius: '12px',
+                  padding: '14px',
+                  color: '#ffffff',
+                  fontSize: '15px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                CODI POSTAL *:
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={clientPostalCode}
+                onChange={(e) => setClientPostalCode(e.target.value)}
+                placeholder="08001"
+                style={{
+                  width: '100%',
+                  backgroundColor: '#141414',
+                  border: '1px solid #444',
+                  borderRadius: '12px',
+                  padding: '14px',
+                  color: '#ffffff',
+                  fontSize: '15px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+          </div>
         </section>
 
         {/* BARRA FIXA INFERIOR */}
@@ -358,7 +504,7 @@ export default function WhatsAppOrder() {
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', fontSize: '16px', fontWeight: 'bold' }}>
             <span>AMPOLLES: {totalBottles}</span>
-            <span style={{ color: '#d4af37' }}>TOTAL A PAGAR EN MÀ: {grandTotal.toFixed(2)} €</span>
+            <span style={{ color: '#d4af37' }}>TOTAL A PAGAR EN MÀ: {totalText}</span>
           </div>
 
           <button
