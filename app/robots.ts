@@ -7,8 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/experiencia'],
-        disallow: ['/admin', '/api', '/gracies', '/whatsapp'],
+        allow: ['/', '/experiencia', '/whatsapp'],
+        disallow: ['/admin', '/api', '/gracies', '/compartir'],
       },
     ],
     sitemap: `${BASE_URL}/sitemap.xml`,
