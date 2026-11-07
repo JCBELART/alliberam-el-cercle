@@ -22,6 +22,7 @@ export default async function AdminDashboardPage() {
   const revenue = billable.reduce((sum, order) => sum + order.total, 0);
   const bottles = billable.reduce((sum, order) => sum + order.bottleCount, 0);
   const pendingManual = orders.filter((order) => order.status === 'pending_bizum');
+  const pendingWhatsApp = orders.filter((order) => order.status === 'pending_whatsapp');
   const pendingPayment = orders.filter((order) => order.status === 'pending_payment');
   const recent = orders.slice(0, 8);
   const soldPercent = Math.min(100, Math.round((stock.sold / stock.total) * 100));
@@ -45,6 +46,7 @@ export default async function AdminDashboardPage() {
         <StatCard label="Facturació" value={`${(revenue / 100).toFixed(2).replace('.', ',')} €`} hint={`${billable.length} comandes vàlides`} />
         <StatCard label="Ampolles venudes" value={bottles} hint="Pagades o confirmades" accent="#4ade80" />
         <StatCard label="Pendents Bizum" value={pendingManual.length} hint="Cal verificar manualment" accent="#38bdf8" />
+        <StatCard label="Pendents WhatsApp" value={pendingWhatsApp.length} hint="Factura ja enviada" accent="#a3e635" />
         <StatCard label="Pagaments pendents" value={pendingPayment.length} hint="Stripe no completat" accent="#facc15" />
         <StatCard label="Contactes" value={leads.length} hint="Base de correu" accent="#a78bfa" />
         <StatCard label="Tirada actual" value={`${stock.sold} / ${stock.total}`} hint={`Lot ${stock.batch} · ${stock.available} disponibles`} accent="#d4af37" />
@@ -100,6 +102,31 @@ export default async function AdminDashboardPage() {
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {pendingManual.slice(0, 5).map((order) => (
+              <li key={order.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', borderTop: '1px solid #242424', paddingTop: '10px' }}>
+                <span>
+                  <Link href={`/admin/comandes/${order.id}`} style={linkStyle}>{order.id}</Link>
+                  <span style={{ color: '#8a8a8a', marginLeft: '10px', fontSize: '13px' }}>{order.customerName}</span>
+                </span>
+                <span style={{ color: '#ffffff', fontWeight: 700 }}>{(order.total / 100).toFixed(2).replace('.', ',')} €</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {pendingWhatsApp.length > 0 && (
+        <section style={{ ...panelStyle, borderColor: '#a3e63555' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '16px' }}>
+            <h2 style={{ margin: 0, fontSize: '17px', color: '#a3e635' }}>Comandes WhatsApp per confirmar</h2>
+            <Link href="/admin/comandes?status=pending_whatsapp" style={{ ...linkStyle, fontSize: '13px' }}>
+              Veure-les totes →
+            </Link>
+          </div>
+          <p style={{ margin: '0 0 14px 0', color: '#8a8a8a', fontSize: '13px' }}>
+            La factura ja s&apos;ha enviat al client. Quan hagis lliurat i cobrat la comanda, marca-la com a pagada o enviada.
+          </p>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {pendingWhatsApp.slice(0, 5).map((order) => (
               <li key={order.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', borderTop: '1px solid #242424', paddingTop: '10px' }}>
                 <span>
                   <Link href={`/admin/comandes/${order.id}`} style={linkStyle}>{order.id}</Link>

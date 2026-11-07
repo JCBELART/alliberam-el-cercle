@@ -36,6 +36,7 @@ function toWhatsAppNumber(raw: string): string {
 export default function WhatsAppOrder() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [clientPhone, setClientPhone] = useState<string>('');
+  const [clientEmail, setClientEmail] = useState<string>('');
   const [clientName, setClientName] = useState<string>('');
   const [clientAddress, setClientAddress] = useState<string>('');
   const [clientCity, setClientCity] = useState<string>('');
@@ -47,6 +48,9 @@ export default function WhatsAppOrder() {
   const [companyCity, setCompanyCity] = useState<string>('');
   const [companyPostalCode, setCompanyPostalCode] = useState<string>('');
   const [orderCompleted, setOrderCompleted] = useState<boolean>(false);
+  const [invoiceState, setInvoiceState] = useState<'idle' | 'sending' | 'sent' | 'warning' | 'error'>('idle');
+  const [invoiceWarning, setInvoiceWarning] = useState<string>('');
+  const [orderRef, setOrderRef] = useState<string>('');
 
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({
     barcelona: 0,
@@ -109,6 +113,7 @@ export default function WhatsAppOrder() {
     `AMPOLLES: ${totalBottles}`,
     `TOTAL A PAGAR EN MÀ: ${totalText}`,
     `FACTURA: ${wantsInvoice ? `sí (${companyName || 'empresa'})` : 'no sol·licitada'}`,
+    `CORREU DE LA FACTURA: ${clientEmail || 'No especificat'}`,
     '',
     "Gràcies per la teva confiança! Et portarem la comanda properament."
   ].join('\n');
@@ -116,6 +121,7 @@ export default function WhatsAppOrder() {
   const personalLines = [
     `Client: ${clientName || 'No especificat'}`,
     `Telèfon: ${clientPhone}`,
+    `Correu electrònic: ${clientEmail || 'No especificat'}`,
     `Adreça d'entrega: ${clientAddress || 'No especificada'}`,
     `Població: ${clientCity || 'No especificada'}`,
     `Codi postal: ${clientPostalCode || 'No especificat'}`
@@ -152,6 +158,7 @@ export default function WhatsAppOrder() {
     setOrderCompleted(false);
     setQuantities({ barcelona: 0, girona: 0, lleida: 0, segadors: 0, tarragona: 0, bruc: 0 });
     setClientPhone('');
+    setClientEmail('');
     setClientName('');
     setClientAddress('');
     setClientCity('');
@@ -162,6 +169,9 @@ export default function WhatsAppOrder() {
     setCompanyAddress('');
     setCompanyCity('');
     setCompanyPostalCode('');
+    setInvoiceState('idle');
+    setInvoiceWarning('');
+    setOrderRef('');
   };
 
   const openWhatsApp = (phone: string, message: string) =>
@@ -175,6 +185,11 @@ export default function WhatsAppOrder() {
 
     if (!clientName.trim()) {
       alert('Per favor, introdueix el teu nom i cognoms.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clientEmail.trim())) {
+      alert('Per favor, introdueix un correu electrònic vàlid. Hi enviarem la factura.');
       return;
     }
 
@@ -216,8 +231,67 @@ export default function WhatsAppOrder() {
     // 2. WhatsApp del client amb el resum i el total a pagar en mà.
     window.open(openWhatsApp(clientWhatsappNumber, clientMessage), '_blank');
 
-    // Mostrem la pantalla de gràcies a l'usuari
+    // 3. Registrem la comanda i enviem la factura al correu del client.
+    // Els dos window.open han d'anar abans de qualsevol await perquè el
+    // navegador no bloquegi les finestres emergents.
     setOrderCompleted(true);
+    setInvoiceState('sending');
+    setInvoiceWarning('');
+    setOrderRef('');
+
+    const payload = {
+      quantities,
+      wineTypes,
+      customer: {
+        name: clientName.trim(),
+        email: clientEmail.trim(),
+        phone: clientPhone.trim(),
+        address: clientAddress.trim(),
+        city: clientCity.trim(),
+        postalCode: clientPostalCode.trim(),
+        country: 'ES'
+      },
+      needsInvoice: wantsInvoice,
+      invoice: wantsInvoice
+        ? {
+            invoiceName: companyName.trim(),
+            taxId: companyTaxId.trim(),
+            invoiceAddress: companyAddress.trim(),
+            invoiceCity: companyCity.trim(),
+            invoicePostalCode: companyPostalCode.trim()
+          }
+        : undefined,
+      personalizedName: totalBottles >= 6 ? clientName.trim() : undefined,
+      acceptsTerms: true,
+      marketingConsent: false
+    };
+
+    void fetch('/api/whatsapp-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data?.success) {
+          throw new Error(data?.error || 'No hem pogut registrar la comanda.');
+        }
+        if (data.orderId) setOrderRef(String(data.orderId));
+        if (data.emailSent) {
+          setInvoiceState('sent');
+        } else {
+          setInvoiceState('warning');
+          setInvoiceWarning(
+            String(data.warning || 'No hem pogut enviar la factura automàticament.')
+          );
+        }
+      })
+      .catch((error) => {
+        setInvoiceState('error');
+        setInvoiceWarning(
+          error instanceof Error ? error.message : 'No hem pogut enviar la factura.'
+        );
+      });
   };
 
   const glassButtonStyle: React.CSSProperties = {
@@ -304,6 +378,35 @@ export default function WhatsAppOrder() {
           <p style={{ fontSize: '16px', color: '#ccc', lineHeight: '1.6', margin: 0 }}>
             En breu et trucarem per portar-te la comanda a casa teva. <strong style={{ color: '#fff' }}>SALUT!</strong>
           </p>
+
+          {invoiceState === 'sending' && (
+            <p style={{ fontSize: '14px', color: '#d4af37', margin: 0, lineHeight: 1.5 }}>
+              Estem enviant la factura a <strong>{clientEmail}</strong>...
+            </p>
+          )}
+
+          {invoiceState === 'sent' && (
+            <p style={{ fontSize: '14px', color: '#4ade80', margin: 0, lineHeight: 1.5 }}>
+              ✅ Factura enviada a <strong>{clientEmail}</strong>. Revisa també la carpeta de correu brossa.
+              {orderRef ? (
+                <>
+                  {' '}Referència: <strong>{orderRef}</strong>.
+                </>
+              ) : null}
+            </p>
+          )}
+
+          {(invoiceState === 'warning' || invoiceState === 'error') && (
+            <p
+              title={invoiceWarning || undefined}
+              style={{ fontSize: '14px', color: '#fbbf24', margin: 0, lineHeight: 1.5 }}
+            >
+              La comanda s&apos;ha enviat per WhatsApp, però no hem pogut enviar la factura automàticament.
+              Escriu-nos a <strong>hola@alliberamelcercle.digital</strong> o truca&apos;ns al{' '}
+              <strong>640 543 626</strong>.
+            </p>
+          )}
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'center', marginTop: '20px' }}>
             <button onClick={resetForm} style={primaryButtonStyle}>
               Tornar a comprar
@@ -455,6 +558,32 @@ export default function WhatsAppOrder() {
                 }}
               />
             </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+              EL TEU CORREU ELECTRÒNIC *:
+            </label>
+            <input
+              type="email"
+              value={clientEmail}
+              onChange={(e) => setClientEmail(e.target.value)}
+              placeholder="elteu@correu.cat"
+              style={{
+                width: '100%',
+                backgroundColor: '#141414',
+                border: '1px solid #444',
+                borderRadius: '12px',
+                padding: '14px',
+                color: '#ffffff',
+                fontSize: '15px',
+                outline: 'none',
+                boxSizing: 'border-box'
+              }}
+            />
+            <p style={{ margin: 0, fontSize: '12px', color: '#8a8a8a', lineHeight: 1.4 }}>
+              Hi enviarem la factura en PDF immediatament després d&apos;enviar la comanda.
+            </p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

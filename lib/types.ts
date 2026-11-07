@@ -3,6 +3,7 @@ export type WineType = 'BLANC' | 'NEGRE';
 export type OrderStatus =
   | 'pending_payment'
   | 'pending_bizum'
+  | 'pending_whatsapp'
   | 'paid'
   | 'confirmed'
   | 'shipped'

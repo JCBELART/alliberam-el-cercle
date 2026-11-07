@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const VALID_STATUSES: OrderStatus[] = [
   'pending_payment',
   'pending_bizum',
+  'pending_whatsapp',
   'paid',
   'confirmed',
   'shipped',

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { sendOrderEmail } from './email';
+import { sendInvoiceEmail, sendOrderEmail } from './email';
 import { updateOrder } from './orders';
 import type { Order } from './types';
 
@@ -11,15 +11,18 @@ export type EmailDeliveryResult = {
 };
 
 /**
- * Envía el correo del pedido sin lanzar nunca una excepción.
+ * Envía un correo del pedido sin lanzar nunca una excepción.
  *
  * Un fallo de Resend (dominio sin verificar, límite de envíos, etc.) no debe
  * tumbar la confirmación del pedido ni hacer que Stripe reintente el webhook:
  * el pedido queda guardado y el error se anota para revisarlo en el panel.
  */
-export async function sendOrderEmailSafely(order: Order): Promise<EmailDeliveryResult> {
+async function deliverSafely(
+  order: Order,
+  send: (order: Order) => Promise<unknown>
+): Promise<EmailDeliveryResult> {
   try {
-    await sendOrderEmail(order);
+    await send(order);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const trimmed = message.slice(0, 500);
@@ -50,4 +53,14 @@ export async function sendOrderEmailSafely(order: Order): Promise<EmailDeliveryR
       order: { ...order, emailSentAt: new Date().toISOString(), emailError: undefined },
     };
   }
+}
+
+/** Certificado + factura (flujo con pago confirmado). */
+export async function sendOrderEmailSafely(order: Order): Promise<EmailDeliveryResult> {
+  return deliverSafely(order, sendOrderEmail);
+}
+
+/** Solo la factura (pedidos de WhatsApp, enviada en el momento de la compra). */
+export async function sendInvoiceEmailSafely(order: Order): Promise<EmailDeliveryResult> {
+  return deliverSafely(order, sendInvoiceEmail);
 }

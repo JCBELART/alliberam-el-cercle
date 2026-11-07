@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 const FILTERS = [
   { value: 'all', label: 'Totes' },
   { value: 'pending_bizum', label: 'Pendents Bizum' },
+  { value: 'pending_whatsapp', label: 'Pendents WhatsApp' },
   { value: 'pending_payment', label: 'Pendent pagament' },
   { value: 'paid', label: 'Pagades' },
   { value: 'confirmed', label: 'Confirmades' },

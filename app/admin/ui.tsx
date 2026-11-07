@@ -43,6 +43,7 @@ export const linkStyle: React.CSSProperties = {
 const STATUS_LABELS: Record<OrderStatus, { label: string; color: string; bg: string }> = {
   pending_payment: { label: 'Pendent pagament', color: '#facc15', bg: 'rgba(250,204,21,0.12)' },
   pending_bizum: { label: 'Pendent Bizum', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
+  pending_whatsapp: { label: 'Pendent WhatsApp', color: '#a3e635', bg: 'rgba(163,230,53,0.12)' },
   paid: { label: 'Pagada', color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
   confirmed: { label: 'Confirmada', color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
   shipped: { label: 'Enviada', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },

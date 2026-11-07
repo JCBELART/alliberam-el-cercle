@@ -24,6 +24,7 @@ const primary: React.CSSProperties = {
 
 const statuses: Array<{ value: OrderStatus; label: string }> = [
   { value: 'pending_bizum', label: 'Pendent Bizum' },
+  { value: 'pending_whatsapp', label: 'Pendent WhatsApp' },
   { value: 'paid', label: 'Pagada' },
   { value: 'confirmed', label: 'Confirmada' },
   { value: 'shipped', label: 'Enviada' },
