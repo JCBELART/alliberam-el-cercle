@@ -40,6 +40,12 @@ export default function WhatsAppOrder() {
   const [clientAddress, setClientAddress] = useState<string>('');
   const [clientCity, setClientCity] = useState<string>('');
   const [clientPostalCode, setClientPostalCode] = useState<string>('');
+  const [wantsInvoice, setWantsInvoice] = useState<boolean>(false);
+  const [companyName, setCompanyName] = useState<string>('');
+  const [companyTaxId, setCompanyTaxId] = useState<string>('');
+  const [companyAddress, setCompanyAddress] = useState<string>('');
+  const [companyCity, setCompanyCity] = useState<string>('');
+  const [companyPostalCode, setCompanyPostalCode] = useState<string>('');
   const [orderCompleted, setOrderCompleted] = useState<boolean>(false);
 
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({
@@ -102,18 +108,38 @@ export default function WhatsAppOrder() {
     '',
     `AMPOLLES: ${totalBottles}`,
     `TOTAL A PAGAR EN MÀ: ${totalText}`,
+    `FACTURA: ${wantsInvoice ? `sí (${companyName || 'empresa'})` : 'no sol·licitada'}`,
     '',
     "Gràcies per la teva confiança! Et portarem la comanda properament."
   ].join('\n');
 
+  const personalLines = [
+    `Client: ${clientName || 'No especificat'}`,
+    `Telèfon: ${clientPhone}`,
+    `Adreça d'entrega: ${clientAddress || 'No especificada'}`,
+    `Població: ${clientCity || 'No especificada'}`,
+    `Codi postal: ${clientPostalCode || 'No especificat'}`
+  ];
+
+  const companyLines = wantsInvoice
+    ? [
+        `Raó social: ${companyName || 'No especificada'}`,
+        `NIF/CIF: ${companyTaxId || 'No especificat'}`,
+        `Adreça fiscal: ${companyAddress || clientAddress || 'No especificada'}`,
+        `Població: ${companyCity || clientCity || 'No especificada'}`,
+        `Codi postal: ${companyPostalCode || clientPostalCode || 'No especificat'}`,
+        'FACTURA SOL·LICITADA'
+      ]
+    : ['FACTURA: No sol·licitada'];
+
   const sellerMessage = [
     'NOVA COMANDA WHATSAPP (PAGAMENT EN MÀ):',
     '',
-    `Client: ${clientName || 'No especificat'}`,
-    `Telèfon: ${clientPhone}`,
-    `Adreça: ${clientAddress || 'No especificada'}`,
-    `Població: ${clientCity || 'No especificada'}`,
-    `Codi postal: ${clientPostalCode || 'No especificat'}`,
+    'DADES PERSONALS:',
+    ...personalLines,
+    '',
+    "DADES DE L'EMPRESA (FACTURA):",
+    ...companyLines,
     '',
     ...orderLines,
     ...(promoLine ? ['', promoLine] : []),
@@ -130,6 +156,12 @@ export default function WhatsAppOrder() {
     setClientAddress('');
     setClientCity('');
     setClientPostalCode('');
+    setWantsInvoice(false);
+    setCompanyName('');
+    setCompanyTaxId('');
+    setCompanyAddress('');
+    setCompanyCity('');
+    setCompanyPostalCode('');
   };
 
   const openWhatsApp = (phone: string, message: string) =>
@@ -165,6 +197,17 @@ export default function WhatsAppOrder() {
     if (!/^\d{4,5}$/.test(clientPostalCode.trim())) {
       alert('Per favor, introdueix un codi postal vàlid.');
       return;
+    }
+
+    if (wantsInvoice) {
+      if (!companyName.trim()) {
+        alert("Per favor, introdueix la raó social de l'empresa.");
+        return;
+      }
+      if (!companyTaxId.trim()) {
+        alert("Per favor, introdueix el NIF/CIF de l'empresa.");
+        return;
+      }
     }
 
     // 1. WhatsApp del venedor (34 640 543 626): la comanda amb totes les dades.
@@ -483,6 +526,145 @@ export default function WhatsAppOrder() {
                 }}
               />
             </div>
+          </div>
+
+          {/* FACTURA AMB DADES DE L'EMPRESA */}
+          <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.15)', paddingTop: '18px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', fontSize: '13px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+              <input
+                type="checkbox"
+                checked={wantsInvoice}
+                onChange={(e) => setWantsInvoice(e.target.checked)}
+                style={{ width: '18px', height: '18px', accentColor: '#d4af37', cursor: 'pointer', flexShrink: 0 }}
+              />
+              Vull factura amb dades de l'empresa
+            </label>
+
+            {wantsInvoice && (
+              <>
+                <p style={{ margin: 0, fontSize: '13px', color: '#aaaaaa', lineHeight: '1.5' }}>
+                  Indica les dades fiscals de l'empresa. Si deixes buits l'adreça fiscal, la població o el codi postal, farem servir les dades d'entrega.
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                      RAÓ SOCIAL *:
+                    </label>
+                    <input
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="NOM DE L'EMPRESA"
+                      style={{
+                        width: '100%',
+                        backgroundColor: '#141414',
+                        border: '1px solid #444',
+                        borderRadius: '12px',
+                        padding: '14px',
+                        color: '#ffffff',
+                        fontSize: '15px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                      NIF / CIF *:
+                    </label>
+                    <input
+                      type="text"
+                      value={companyTaxId}
+                      onChange={(e) => setCompanyTaxId(e.target.value)}
+                      placeholder="B12345678"
+                      style={{
+                        width: '100%',
+                        backgroundColor: '#141414',
+                        border: '1px solid #444',
+                        borderRadius: '12px',
+                        padding: '14px',
+                        color: '#ffffff',
+                        fontSize: '15px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                    ADREÇA FISCAL:
+                  </label>
+                  <input
+                    type="text"
+                    value={companyAddress}
+                    onChange={(e) => setCompanyAddress(e.target.value)}
+                    placeholder="CARRER, NÚMERO, PIS"
+                    style={{
+                      width: '100%',
+                      backgroundColor: '#141414',
+                      border: '1px solid #444',
+                      borderRadius: '12px',
+                      padding: '14px',
+                      color: '#ffffff',
+                      fontSize: '15px',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                      POBLACIÓ:
+                    </label>
+                    <input
+                      type="text"
+                      value={companyCity}
+                      onChange={(e) => setCompanyCity(e.target.value)}
+                      placeholder="POBLACIÓ"
+                      style={{
+                        width: '100%',
+                        backgroundColor: '#141414',
+                        border: '1px solid #444',
+                        borderRadius: '12px',
+                        padding: '14px',
+                        color: '#ffffff',
+                        fontSize: '15px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: '#d4af37', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                      CODI POSTAL:
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={companyPostalCode}
+                      onChange={(e) => setCompanyPostalCode(e.target.value)}
+                      placeholder="08001"
+                      style={{
+                        width: '100%',
+                        backgroundColor: '#141414',
+                        border: '1px solid #444',
+                        borderRadius: '12px',
+                        padding: '14px',
+                        color: '#ffffff',
+                        fontSize: '15px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
