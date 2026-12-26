@@ -9,3 +9,11 @@
 *.log
 tsconfig.tsbuildinfo
 .DS_Store
+
+# Mestres d'imatge (no es versionen ni es despleguen)
+assets-source/
+
+# Còpies de seguretat de dades de producció (dades personals: mai a git)
+backups/
+.vercel
+.env*

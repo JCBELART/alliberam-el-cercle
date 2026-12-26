@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { trackPurchase } from '../../lib/analytics';
 
 interface OrderItemView {
   labelId: string;
@@ -116,10 +117,34 @@ function GraciesContent() {
 
   const firstToken = order?.items[0]?.token;
 
+  // GA4 i Meta: un sol esdeveniment purchase per comanda pagada amb targeta.
+  // El ref evita duplicats mentre el polling va actualitzant l'estat.
+  const purchaseTrackedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!order) return;
+    if (!['paid', 'confirmed', 'shipped'].includes(order.status)) return;
+    if (purchaseTrackedRef.current === order.id) return;
+    purchaseTrackedRef.current = order.id;
+    trackPurchase({
+      transaction_id: order.id,
+      value: order.total / 100,
+      currency: 'EUR',
+      items: order.items.map((item) => ({
+        item_id: `${item.labelId}-${item.serial}`,
+        item_name: item.labelName,
+        item_category: item.wineType === 'NEGRE' ? 'Vi Negre' : 'Vi Blanc',
+        quantity: 1,
+        price: 7.5,
+      })),
+    });
+  }, [order]);
+
   return (
     <main
       style={{
         width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
         minHeight: '100vh',
         backgroundColor: '#000000',
         color: '#ffffff',
@@ -222,7 +247,7 @@ function GraciesContent() {
                     <span style={{ color: '#e5e5e5', flex: 1 }}>
                       {item.labelName} · {item.wineType === 'NEGRE' ? 'Negre' : 'Blanc'}
                     </span>
-                    <span style={{ color: '#6f6f6f' }}>Lot {item.batch}</span>
+                    <span style={{ color: '#9a9a9a' }}>Lot {item.batch}</span>
                   </div>
                 ))}
               </div>
@@ -234,9 +259,9 @@ function GraciesContent() {
                 : "Estem generant el teu certificat. El rebràs per correu en pocs minuts."}
             </p>
 
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              {firstToken && ['paid', 'confirmed', 'shipped'].includes(order.status) ? (
-                <>
+            {firstToken && ['paid', 'confirmed', 'shipped'].includes(order.status) ? (
+              <>
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
                   <a
                     href={`/api/certificate?token=${encodeURIComponent(firstToken)}`}
                     style={{
@@ -251,27 +276,14 @@ function GraciesContent() {
                       letterSpacing: '1px',
                     }}
                   >
-                    Descarregar certificat
+                    Descarregar certificat per imprimir
                   </a>
-                  <Link
-                    href={`/experiencia?token=${encodeURIComponent(firstToken)}`}
-                    style={{
-                      border: '1px solid #444444',
-                      color: '#ffffff',
-                      borderRadius: '100px',
-                      padding: '15px 28px',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      textTransform: 'uppercase',
-                      letterSpacing: '1px',
-                    }}
-                  >
-                    Obri l&apos;experiència
-                  </Link>
-                </>
-              ) : null}
-            </div>
+                </div>
+                <p style={{ fontSize: '13px', color: '#cccccc', margin: 0, lineHeight: 1.6 }}>
+                  Imprimeix el certificat que t&apos;hem enviat per correu i escaneja el codi QR imprès amb la càmera del mòbil. No cal instal·lar res.
+                </p>
+              </>
+            ) : null}
           </>
         )}
 
@@ -299,7 +311,7 @@ function GraciesContent() {
           Tornar a l&apos;Inici
         </Link>
 
-        <p style={{ fontSize: '11px', color: '#5f5f5f', margin: 0, lineHeight: 1.6 }}>
+        <p style={{ fontSize: '11px', color: '#8f8f8f', margin: 0, lineHeight: 1.6 }}>
           Consum responsable. Venda exclusiva a majors de 18 anys.
         </p>
       </div>

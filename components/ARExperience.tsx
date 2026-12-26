@@ -8,27 +8,34 @@ interface ARExperienceProps {
   labelName: string;
   serial: number;
   wineType: WineType;
+  isAudioPlaying?: boolean;
+  onFirstPlace?: () => void;
 }
 
 const FALLBACK_MESSAGES = [
-  'El teu navegador no pot obrir la càmera en realitat augmentada.',
-  'Pots veure l_ampolla en 3D aquí mateix o obrir aquesta pàgina amb Chrome a Android.',
+  'El teu navegador no pot obrir la cÃ mera en realitat augmentada.',
+  'Pots veure l_ampolla en 3D aquÃ­ mateix o obrir aquesta pÃ gina amb Chrome a Android.',
 ];
 
 /**
  * Visor 3D + Realitat Augmentada amb WebXR.
  *
- * - En mòbils compatibles (Chrome Android) obre la càmera i col·loca l'ampolla
- *   sobre una superfície real mitjançant hit-test.
- * - En navegadors sense WebXR mostra una previsualització 3D interactiva.
+ * - En mÃ²bils compatibles (Chrome Android) obre la cÃ mera i colÂ·loca l'ampolla
+ *   sobre una superfÃ­cie real mitjanÃ§ant hit-test.
+ * - En navegadors sense WebXR mostra una previsualitzaciÃ³ 3D interactiva.
  */
-export default function ARExperience({ labelImage, labelName, serial, wineType }: ARExperienceProps) {
+export default function ARExperience({ labelImage, labelName, serial, wineType, isAudioPlaying = false, onFirstPlace }: ARExperienceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'ar' | 'error'>('loading');
   const [arSupported, setArSupported] = useState(false);
-  const [message, setMessage] = useState<string>('Preparant l_experiència...');
+  const [message, setMessage] = useState<string>('Preparant l_experiÃ¨ncia...');
 
   const startArRef = useRef<(() => Promise<void>) | null>(null);
+  const audioPlayingRef = useRef(isAudioPlaying);
+
+  useEffect(() => {
+    audioPlayingRef.current = isAudioPlaying;
+  }, [isAudioPlaying]);
 
   useEffect(() => {
     let disposed = false;
@@ -72,7 +79,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
         renderer.domElement.style.borderRadius = '24px';
         container.appendChild(renderer.domElement);
 
-        // --- Il·luminació ---
+        // --- IlÂ·luminaciÃ³ ---
         scene.add(new THREE.HemisphereLight(0xffffff, 0x201408, 1.15));
         const key = new THREE.DirectionalLight(0xfff4d6, 2.2);
         key.position.set(3, 6, 4);
@@ -133,7 +140,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
         );
         bottleGroup.add(liquid);
 
-        // Càpsula daurada
+        // CÃ psula daurada
         const capsule = new THREE.Mesh(
           new THREE.CylinderGeometry(0.155, 0.155, 0.28, 32),
           new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.22 })
@@ -189,7 +196,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
         bottleGroup.visible = false;
         scene.add(bottleGroup);
 
-        // --- Partícules daurades ---
+        // --- PartÃ­cules daurades ---
         const particleCount = 220;
         const positions = new Float32Array(particleCount * 3);
         for (let i = 0; i < particleCount; i += 1) {
@@ -225,18 +232,17 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
 
         clock = new THREE.Clock();
 
-        // Previsualització 3D
+        // Previsualitzacio 3D
         const previewLoop = () => {
           if (disposed) return;
           const delta = clock.getDelta();
           if (!session) {
             if (bottleGroup) {
               bottleGroup.visible = true;
-              bottleGroup.rotation.y += delta * 0.45;
-              const t = clock.elapsedTime;
-              bottleGroup.position.y = Math.sin(t * 0.9) * 0.03;
+              bottleGroup.position.y = 0;
+              // Rotacion desactivada: la botella se queda quieta.
             }
-            if (particles) particles.rotation.y += delta * 0.12;
+            if (particles) particles.rotation.y += delta * 0.02;
           }
           renderer.render(scene, camera);
         };
@@ -245,7 +251,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
         setPhase('ready');
         setMessage('');
 
-        // --- Detecció de WebXR ---
+        // --- DetecciÃ³ de WebXR ---
         const xr = (navigator as any).xr;
         if (xr?.isSessionSupported) {
           try {
@@ -262,7 +268,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
             return;
           }
           try {
-            setMessage('Obrint la càmera...');
+            setMessage('Obrint la cÃ mera...');
             session = await xr.requestSession('immersive-ar', {
               requiredFeatures: ['hit-test'],
               optionalFeatures: ['dom-overlay', 'local-floor'],
@@ -279,7 +285,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
             if (bottleGroup) bottleGroup.visible = false;
             if (reticle) reticle.visible = true;
             setPhase('ar');
-            setMessage('Mou el mòbil per detectar una superfície i toca per col·locar l_ampolla.');
+            setMessage('Mou el mÃ²bil per detectar una superfÃ­cie i toca per colÂ·locar l_ampolla.');
 
             const onSelect = () => {
               let placedPose: any = null;
@@ -303,11 +309,11 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
               if (bottleGroup) {
                 bottleGroup.position.copy(placedPose.position);
                 bottleGroup.quaternion.copy(placedPose.quaternion);
-                bottleGroup.visible = true;
-                placed = true;
+                
+                if (onFirstPlace) onFirstPlace();
               }
               if (reticle) reticle.visible = false;
-              setMessage('Ampolla col·locada. Mou-te al seu voltant per veure-la.');
+              setMessage('Ampolla colÂ·locada. Mou-te al seu voltant per veure-la.');
             };
 
             session.addEventListener('select', onSelect);
@@ -338,12 +344,12 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
                   }
                 }
               }
-              if (bottleGroup && placed) bottleGroup.rotation.y += 0.004;
+              // Rotacion desactivada: la botella se queda quieta.
               renderer.render(scene, camera);
             });
           } catch (error) {
             console.error('No se ha podido iniciar AR:', error);
-            setMessage('No hem pogut obrir la càmera. Comprova els permisos o prova amb Chrome a Android.');
+            setMessage('No hem pogut obrir la cÃ mera. Comprova els permisos o prova amb Chrome a Android.');
           }
         };
       } catch (error) {
@@ -448,7 +454,7 @@ export default function ARExperience({ labelImage, labelName, serial, wineType }
           </span>
         )}
         <span style={{ fontSize: '12px', color: '#6f6f6f' }}>
-          {labelName} · {wineType === 'NEGRE' ? 'Vi negre' : 'Vi blanc'} · Núm. {String(serial).padStart(3, '0')}
+          {labelName} Â· {wineType === 'NEGRE' ? 'Vi negre' : 'Vi blanc'} Â· NÃºm. {String(serial).padStart(3, '0')}
         </span>
       </div>
 

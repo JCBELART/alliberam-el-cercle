@@ -1,6 +1,12 @@
 import { LABELS, getLabel } from './labels';
 import { MAX_BOTTLES_PER_ORDER } from './pricing';
 import type { CustomerData, InvoiceData, WineType } from './types';
+import {
+  hasNameAndSurname,
+  hasStreetNumber,
+  isValidSpanishPhone,
+  isValidSpanishTaxId,
+} from './validators';
 
 export class ValidationError extends Error {
   constructor(message: string) {
@@ -24,8 +30,8 @@ function email(value: unknown): string {
 
 function phone(value: unknown): string {
   const normalized = text(value, 30).replace(/[^\d+().\s-]/g, '');
-  if (normalized.replace(/\D/g, '').length < 6) {
-    throw new ValidationError('El telèfon no és vàlid.');
+  if (!isValidSpanishPhone(normalized)) {
+    throw new ValidationError('El telèfon no és vàlid. Ha de tenir 9 xifres.');
   }
   return normalized;
 }
@@ -82,11 +88,19 @@ function parseWineTypes(raw: unknown): Record<string, WineType> {
 
 function parseCustomer(raw: unknown): CustomerData {
   const source = (raw ?? {}) as Record<string, unknown>;
+  const name = required(source.name, 'el nom i cognoms', 120).toUpperCase();
+  if (!hasNameAndSurname(name)) {
+    throw new ValidationError('Introdueix el nom i els cognoms.');
+  }
+  const address = required(source.address, 'l’adreça', 200);
+  if (!hasStreetNumber(address)) {
+    throw new ValidationError("L'adreça ha d'incloure el carrer i el número.");
+  }
   return {
-    name: required(source.name, 'el nom i cognoms', 120).toUpperCase(),
+    name,
     email: email(source.email),
     phone: phone(source.phone),
-    address: required(source.address, 'l’adreça', 200),
+    address,
     city: required(source.city, 'la població', 100).toUpperCase(),
     postalCode: postalCode(source.postalCode),
     country: text(source.country, 2).toUpperCase() || 'ES',
@@ -98,7 +112,7 @@ function parseInvoice(raw: unknown, customer: CustomerData, needed: boolean): In
   const source = (raw ?? {}) as Record<string, unknown>;
   const name = required(source.invoiceName ?? source.name, 'la raó social de la factura', 160);
   const taxId = text(source.taxId, 20).toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9-]{5,19}$/.test(taxId)) {
+  if (!isValidSpanishTaxId(taxId)) {
     throw new ValidationError('El NIF/CIF de la factura no és vàlid.');
   }
   return {
@@ -120,6 +134,8 @@ export interface CheckoutInput {
   acceptsTerms: boolean;
   marketingConsent: boolean;
   totalBottles: number;
+  /** Id de la opción elegida en la web. El PRECIO se vuelve a consultar en el servidor. */
+  shippingOptionId: string | null;
 }
 
 export function parseCheckoutBody(body: unknown): CheckoutInput {
@@ -131,6 +147,11 @@ export function parseCheckoutBody(body: unknown): CheckoutInput {
   const invoice = parseInvoice(source.invoice ?? source.invoiceData ?? source, customer, needsInvoice);
   const totalBottles = Object.values(quantities).reduce((sum, value) => sum + value, 0);
   const custom = text(source.personalizedName ?? source.buyerCustomName ?? source.customName, 70);
+  const shippingSource =
+    source.shipping && typeof source.shipping === 'object' && !Array.isArray(source.shipping)
+      ? (source.shipping as Record<string, unknown>)
+      : {};
+  const shippingOptionId = text(shippingSource.id, 40) || null;
 
   if (source.acceptsTerms !== true) {
     throw new ValidationError('Has d’acceptar les condicions de compra i la política de privacitat.');
@@ -146,6 +167,7 @@ export function parseCheckoutBody(body: unknown): CheckoutInput {
     acceptsTerms: true,
     marketingConsent: source.marketingConsent === true,
     totalBottles,
+    shippingOptionId,
   };
 }
 

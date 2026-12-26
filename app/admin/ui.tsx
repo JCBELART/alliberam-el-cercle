@@ -131,7 +131,7 @@ export function StatCard({
       <span style={{ fontSize: '30px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
         {value}
       </span>
-      {hint ? <span style={{ fontSize: '12px', color: '#7a7a7a' }}>{hint}</span> : null}
+      {hint ? <span style={{ fontSize: '12px', color: '#9a9a9a' }}>{hint}</span> : null}
     </div>
   );
 }

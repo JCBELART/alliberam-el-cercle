@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createLead } from '../../../lib/orders';
+import { enforceRateLimit } from '../../../lib/rate-limit';
 import { parseLeadBody, ValidationError } from '../../../lib/validation';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, 'leads', {
+    limit: 6,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     if (typeof body?.website === 'string' && body.website.trim()) {

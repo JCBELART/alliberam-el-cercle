@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { calculateTotals, BOTTLE_PRICE_CENTS, SHIPPING_CENTS } from '../../../lib/pricing';
-import { createOrder, linkStripeSession, updateOrder } from '../../../lib/orders';
+import { BOTTLE_PRICE_CENTS } from '../../../lib/pricing';
+import { resolveShippingForCheckout } from '../../../lib/shipping-server';
+import {
+  createOrder,
+  findReusablePendingStripeOrder,
+  linkStripeSession,
+  updateOrder,
+} from '../../../lib/orders';
 import { getStock } from '../../../lib/campaign';
+import { enforceRateLimit } from '../../../lib/rate-limit';
+import { captureError } from '../../../lib/monitoring';
 import { parseCheckoutBody, ValidationError } from '../../../lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +25,12 @@ function siteOrigin(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, 'checkout', {
+    limit: 12,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   let createdOrderId: string | null = null;
 
   try {
@@ -39,7 +53,61 @@ export async function POST(request: Request) {
       );
     }
 
-    const totals = calculateTotals(input.totalBottles);
+    // El precio del envío NUNCA se fía del navegador: se vuelve a consultar
+    // a Packlink con el id elegido. Si falla, se usa el fijo de 5,50 €.
+    const shipping = await resolveShippingForCheckout(
+      input.shippingOptionId,
+      input.customer.postalCode,
+      input.totalBottles
+    );
+
+    const subtotalCents = input.totalBottles * BOTTLE_PRICE_CENTS;
+    const totals = {
+      subtotalCents,
+      shippingCents: shipping.priceCents,
+      totalCents: subtotalCents + shipping.priceCents,
+    };
+
+    const stripe = new Stripe(secretKey);
+
+    // Doble clic o reintent: si ja hi ha una sessió oberta per al mateix
+    // client i import, la reaprofitem. Evita pedits duplicats com el
+    // ALB-2026-LFHVGC (pendent) davant del ALB-2026-QXJZDJ (pagat).
+    const reusable = await findReusablePendingStripeOrder(
+      input.customer.email,
+      totals.totalCents
+    );
+    if (reusable?.stripeSessionId) {
+      const previous = await stripe.checkout.sessions
+        .retrieve(reusable.stripeSessionId)
+        .catch(() => null);
+      const expiresAt = (previous as { expires_at?: number } | null)?.expires_at;
+
+      if (
+        previous &&
+        previous.status === 'open' &&
+        previous.url &&
+        (!expiresAt || expiresAt * 1000 > Date.now())
+      ) {
+        return NextResponse.json({
+          success: true,
+          url: previous.url,
+          orderId: reusable.id,
+          reused: true,
+        });
+      }
+
+      // La sessió antiga ja no serveix: la marquem com a cancel·lada i en
+      // creem una de nova, sense deixar un "Pendent pagament" invisible.
+      await updateOrder(reusable.id, (order) => ({
+        ...order,
+        status: 'cancelled',
+        cancelledAt: new Date().toISOString(),
+        adminNotes: `${order.adminNotes ?? ''} · Sessió de Stripe substituïda per un nou intent.`
+          .trim()
+          .slice(0, 2000),
+      }));
+    }
 
     const order = await createOrder({
       status: 'pending_payment',
@@ -56,10 +124,18 @@ export async function POST(request: Request) {
       personalizedName: input.personalizedName,
       acceptsTerms: input.acceptsTerms,
       marketingConsent: input.marketingConsent,
+      shippingChoice: {
+        optionId: shipping.optionId,
+        carrier: shipping.carrier,
+        name: shipping.name,
+        kind: shipping.kind,
+        priceCents: shipping.priceCents,
+        transitHours: shipping.transitHours,
+        verified: shipping.verified,
+      },
     });
     createdOrderId = order.id;
 
-    const stripe = new Stripe(secretKey);
     const origin = siteOrigin(request);
     const selection = Object.entries(input.quantities)
       .filter(([, quantity]) => quantity > 0)
@@ -72,7 +148,12 @@ export async function POST(request: Request) {
       locale: 'es',
       customer_email: input.customer.email,
       client_reference_id: order.id,
-      metadata: { orderId: order.id },
+      metadata: {
+        orderId: order.id,
+        shippingOptionId: shipping.optionId,
+        shippingKind: shipping.kind,
+        shippingVerified: String(shipping.verified),
+      },
       line_items: [
         {
           price_data: {
@@ -92,8 +173,8 @@ export async function POST(request: Request) {
         {
           shipping_rate_data: {
             type: 'fixed_amount',
-            fixed_amount: { amount: SHIPPING_CENTS, currency: 'eur' },
-            display_name: 'Enviament estàndard (Península i Balears)',
+            fixed_amount: { amount: shipping.priceCents, currency: 'eur' },
+            display_name: shipping.displayName,
           },
         },
       ],
@@ -135,6 +216,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error al crear la sessió de checkout:', error);
+    await captureError(error, { source: 'api_checkout', orderId: createdOrderId });
     return NextResponse.json(
       {
         success: false,

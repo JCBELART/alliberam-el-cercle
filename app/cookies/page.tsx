@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import LegalPage from '../../components/LegalPage';
+import { canonicalUrl } from '../../lib/site-url';
 
 export const metadata: Metadata = {
   title: 'Política de cookies · El Cercle',
   description: 'Quines cookies utilitza El Cercle i com pots gestionar-les.',
+  alternates: { canonical: canonicalUrl('/cookies') },
 };
 
 export default function CookiesPage() {
@@ -23,17 +25,18 @@ export default function CookiesPage() {
         {
           heading: '2. Cookies que utilitzem',
           paragraphs: [
-            'Cookies tècniques necessàries: permeten el funcionament bàsic del lloc, com recordar la teva elecció al bàner de cookies o mantenir la sessió de compra. No requereixen consentiment.',
+            'Cookies tècniques necessàries: permeten el funcionament bàsic del lloc, com recordar la teva elecció al bàner de cookies, la confirmació d’edat o mantenir la sessió de compra. No requereixen consentiment.',
             'Cookies de preferències: recorden la teva confirmació de majoria d’edat per no tornar a mostrar el missatge en cada visita. Es desen al teu navegador i no s’envien a tercers.',
             'Cookies de tercers necessàries per al pagament: Stripe pot instal·lar cookies pròpies durant el procés de pagament per prevenció del frau i seguretat. Es regeixen per la política de Stripe.',
-            'Cookies analítiques: només s’activarien amb el teu consentiment exprés. Actualment no instal·lem cap eina d’analítica de tercers.',
+            'Cookies d’anàlisi i mesura (no necessàries): Google Analytics 4 (Google) i, quan estigui configurat, el píxel de Meta, només s’activen si prems «ACCEPTA» al bàner. Si prems «REBUTJA» o «NOMÉS NECESSÀRIES», no es carreguen ni s’instal·len aquestes cookies.',
           ],
         },
         {
           heading: '3. Consentiment i configuració',
           paragraphs: [
-            'En la teva primera visita et mostrem un bàner on pots acceptar o rebutjar les cookies no necessàries. Les cookies tècniques i de seguretat s’activen sempre perquè són imprescindibles per al funcionament del lloc.',
-            'Pots canviar o retirar el teu consentiment en qualsevol moment esborrant les dades del lloc al teu navegador i tornant a entrar. També pots configurar el navegador per bloquejar o eliminar cookies.',
+            'En la teva primera visita et mostrem un bàner on pots acceptar totes les cookies, rebutjar les no necessàries o triar només les necessàries. Les cookies tècniques i de seguretat s’activen sempre perquè són imprescindibles per al funcionament del lloc.',
+            'Les cookies d’anàlisi/mesura no s’instal·len abans de la teva elecció. Només es carreguen quan acceptes expressament amb el botó «ACCEPTA».',
+            'Pots canviar o retirar el teu consentiment en qualsevol moment mitjançant l’enllaç permanent «Configurar cookies», disponible al peu de pàgina de totes les pàgines del lloc, sense necessitat d’esborrar les dades del navegador. També pots configurar el navegador per bloquejar o eliminar cookies si ho prefereixes.',
           ],
         },
         {

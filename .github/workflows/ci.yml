@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  quality:
+    name: Typecheck, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Valores ficticios: el build no debe necesitar secretos reales.
+      # Las rutas que los usan son `force-dynamic`, así que no se ejecutan.
+      NEXT_PUBLIC_SITE_URL: https://www.alliberamelcercle.digital
+      STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
+      RESEND_API_KEY: re_ci_placeholder
+      ADMIN_PASSWORD: ci-placeholder-password
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests unitarios
+        run: npm test
+
+      - name: Build de producción
+        run: npm run build

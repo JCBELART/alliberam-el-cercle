@@ -14,6 +14,10 @@ export interface InvoiceItem {
 export interface InvoiceDetails {
   orderId: string;
   invoiceNumber?: string;
+  /** `true` per a factures rectificatives (reembossaments). */
+  isCreditNote?: boolean;
+  /** Número de la factura original que rectifica aquest document. */
+  rectifiesInvoiceNumber?: string;
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
@@ -58,7 +62,7 @@ const COMPANY = {
   nif: 'B16449233',
   address: 'Calle Moriles, 8 Casa 25',
   city: '29740 Vélez-Málaga (Málaga) · España',
-  email: 'hola@alliberamelcercle.digital',
+  email: 'joancarlesdisseny@hotmail.com',
   phone: '640 543 626',
   web: 'www.alliberamelcercle.digital',
 };
@@ -110,8 +114,12 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
   const tax = total - base;
 
   const invoiceNumber =
-    orderDetails.invoiceNumber || `FC-${new Date().getFullYear()}-${orderDetails.orderId.slice(-6)}`;
+    orderDetails.invoiceNumber ||
+    (orderDetails.isCreditNote
+      ? `R-${new Date().getFullYear()}-${orderDetails.orderId.slice(-6)}`
+      : `FC-${new Date().getFullYear()}-${orderDetails.orderId.slice(-6)}`);
   const invoiceDate = dateLabel(orderDetails.date);
+  const isCreditNote = Boolean(orderDetails.isCreditNote);
 
   const items = (orderDetails.items ?? []).map((item) => {
     const quantity = item.quantity ?? 1;
@@ -163,8 +171,8 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
       });
     }
 
-    const title = 'FACTURA';
-    const titleSize = 24;
+    const title = isCreditNote ? 'FACTURA RECTIFICATIVA' : 'FACTURA';
+    const titleSize = isCreditNote ? 15 : 24;
     page.drawText(title, {
       x: PAGE_WIDTH - MARGIN - bold.widthOfTextAtSize(title, titleSize),
       y: PAGE_HEIGHT - 52,
@@ -190,6 +198,17 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
       font,
       color: rgb(0.7, 0.7, 0.7),
     });
+
+    if (isCreditNote && orderDetails.rectifiesInvoiceNumber) {
+      const rectifiesText = `Rectifica la factura Nº ${orderDetails.rectifiesInvoiceNumber}`;
+      page.drawText(rectifiesText, {
+        x: PAGE_WIDTH - MARGIN - font.widthOfTextAtSize(rectifiesText, 8),
+        y: PAGE_HEIGHT - 94,
+        size: 8,
+        font,
+        color: rgb(0.7, 0.7, 0.7),
+      });
+    }
 
     return pageNumber;
   };
@@ -218,11 +237,16 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
       thickness: 1,
       color: GOLD,
     });
-    centerText(`${COMPANY.name} · ALLIBERA'M - "EL CERCLE"`, 76, 8, bold, INK);
+    centerText(`${COMPANY.name} · EL CERCLE`, 76, 8, bold, INK);
     centerText(`${COMPANY.nif} · ${COMPANY.address} · ${COMPANY.city}`, 63, 7.5, font, GRAY);
     centerText(`${COMPANY.email} · ${COMPANY.phone} · ${COMPANY.web}`, 51, 7.5, font, GRAY);
+    const fiscalLabel = isCreditNote
+      ? 'Factura rectificativa'
+      : orderDetails.companyNif
+        ? 'Factura completa'
+        : 'Factura simplificada';
     centerText(
-      'Factura simplificada emesa electrònicament. Consum responsable: venda exclusiva a majors de 18 anys.',
+      `${fiscalLabel} emesa electrònicament. Consum responsable: venda exclusiva a majors de 18 anys.`,
       36,
       7,
       font,
@@ -432,12 +456,14 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
   }
 
   // --- TOTALS ---
-  // Baixem el bloc de totals un 10% de l'alçada de la pàgina per donar aire
-  // sota la taula i equilibrar la factura.
+  // Baixem el bloc de totals un 5% de l'alçada de la pàgina: prou aire sota
+  // la taula sense deixar un buit excessiu.
   const totalsBase = Math.max(rowY - 30, 150);
-  const totalsTop = Math.max(totalsBase - PAGE_HEIGHT * 0.1, 220);
+  const totalsTop = Math.max(totalsBase - PAGE_HEIGHT * 0.05, 220);
   const boxLeft = 320;
-  const boxRight = PAGE_WIDTH - MARGIN;
+  // El marge dret coincideix amb el de la columna IMPORT perquè la caixa
+  // negra del total quedi alineada amb la capçalera.
+  const boxRight = colAmount;
 
   const totalRow = (label: string, value: string, y: number, strong = false) => {
     page.drawText(label, {
@@ -466,7 +492,9 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
   totalRow('Base imponible', money(base), totalsY);
   totalsY -= 16;
   totalRow(`IVA ${(taxRate * 100).toFixed(0)}%`, money(tax), totalsY);
-  totalsY -= 26;
+  // Baixem el bloc negre del total un 2% addicional de l'alçada de la pàgina
+  // respecte del desglossament (5% menys el 3% que s'ha pujat).
+  totalsY -= 26 + PAGE_HEIGHT * 0.02;
 
   page.drawRectangle({
     x: boxLeft - 12,
@@ -491,12 +519,13 @@ export async function generateInvoicePDF(orderDetails: InvoiceDetails): Promise<
   });
 
   // --- FORMA DE PAGAMENT ---
-  const paymentLabel =
-    orderDetails.paymentMethod === 'whatsapp'
+  const paymentLabel = isCreditNote
+    ? 'Motiu: reembossament de la comanda'
+    : orderDetails.paymentMethod === 'whatsapp'
       ? 'Pagament: en mà a la entrega de la comanda'
       : orderDetails.paymentMethod === 'bizum'
         ? 'Pagament: Bizum'
-        : orderDetails.paymentMethod === 'card'
+        : orderDetails.paymentMethod === 'stripe'
           ? 'Pagament: targeta'
           : 'Pagament: en mà a la entrega de la comanda';
 

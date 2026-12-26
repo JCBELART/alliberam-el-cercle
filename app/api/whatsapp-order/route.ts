@@ -1,6 +1,16 @@
+/*
+ * ATENCIÓN: CANAL DE VENTA PROTEGIDO. NO BORRAR ESTA API.
+ * Registra los pedidos de /whatsapp (clientes habituales, pago en mano),
+ * reserva stock, avisa al vendedor por correo y envía al cliente su comanda
+ * con el certificado. NUNCA abre WhatsApp. Lo vigila
+ * tests/whatsapp-channel-protected.test.ts.
+ */
 import { NextResponse } from 'next/server';
 import { allocateItems, getStock, SalesClosedError } from '../../../lib/campaign';
-import { sendInvoiceEmailSafely } from '../../../lib/order-notifications';
+import {
+  sendAdminOrderEmailSafely,
+  sendOrderEmailSafely,
+} from '../../../lib/order-notifications';
 import {
   createLead,
   createOrder,
@@ -8,6 +18,7 @@ import {
   updateOrder,
 } from '../../../lib/orders';
 import { calculateTotals } from '../../../lib/pricing';
+import { enforceRateLimit } from '../../../lib/rate-limit';
 import {
   buildAllocationInputs,
   parseCheckoutBody,
@@ -18,10 +29,16 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * Pedido rápido por WhatsApp: reserva las botellas, registra la comanda y
- * envía la factura al correo del cliente en el mismo momento de la compra.
+ * Pedido rápido del canal /whatsapp: reserva las botellas, registra la
+ * comanda, avisa al vendedor y envía al cliente pedido + certificado.
  */
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, 'whatsapp-order', {
+    limit: 6,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   let createdOrderId: string | null = null;
 
   try {
@@ -90,9 +107,11 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    // La factura se envía igualmente aunque Resend falle: el pedido ya está
-    // registrado y el cliente recibe el aviso para contactar con nosotros.
-    const result = await sendInvoiceEmailSafely(order);
+    // El vendedor recibe la comanda completa por correo (banner COMANDA
+    // WHATSAPP) y el cliente recibe SOLO su pedido con el certificado adjunto.
+    // No se abre WhatsApp ni se envía ningún PDF extra al cliente.
+    await sendAdminOrderEmailSafely(order, 'pending');
+    const result = await sendOrderEmailSafely(order);
 
     if (input.marketingConsent) {
       try {

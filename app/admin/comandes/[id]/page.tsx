@@ -51,6 +51,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
           status={order.status}
           hasItems={order.items.length > 0}
           emailSent={Boolean(order.emailSentAt)}
+          erased={Boolean(order.dataErasure)}
         />
         {order.emailError ? (
           <p style={{ color: '#f87171', fontSize: '12px', margin: 0 }}>Últim error de correu: {order.emailError}</p>
@@ -73,8 +74,23 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
         <section style={{ ...panelStyle, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <h2 style={{ margin: 0, fontSize: '16px', gridColumn: '1 / -1' }}>Facturació i seguiment</h2>
           <DataRow label="Factura sol·licitada" value={order.invoice ? 'Sí' : 'No'} />
+          <DataRow label="Nº factura" value={order.invoiceNumber} />
           <DataRow label="Raó social" value={order.invoice?.name} />
           <DataRow label="NIF/CIF" value={order.invoice?.taxId} />
+          <DataRow
+            label="Rectificatives"
+            value={
+              order.creditNotes && order.creditNotes.length > 0
+                ? order.creditNotes
+                    .map((note) => `${note.number} (${formatEuros(-note.amount)})`)
+                    .join(' · ')
+                : null
+            }
+          />
+          <DataRow
+            label="Import reembossat"
+            value={order.refundedAmount ? formatEuros(order.refundedAmount) : null}
+          />
           <DataRow label="Adreça fiscal" value={order.invoice ? `${order.invoice.address}, ${order.invoice.postalCode} ${order.invoice.city}` : null} />
           <DataRow label="Pagat" value={order.paidAt ? formatDateTime(order.paidAt) : null} />
           <DataRow label="Confirmat" value={order.confirmedAt ? formatDateTime(order.confirmedAt) : null} />

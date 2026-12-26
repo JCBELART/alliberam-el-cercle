@@ -7,7 +7,7 @@ const BUY_URL = `${SITE_URL}/whatsapp`;
 
 const DEFAULT_MESSAGE = `Hola! 👋
 
-Et convido a descobrir ALLIBERA'M - "EL CERCLE": una edició limitada de 500 ampolles numerades. Cada ampolla porta el teu nom, el teu número de col·lecció i el teu certificat personal.
+Et convido a descobrir EL CERCLE: una edició limitada de 500 ampolles numerades. Cada ampolla porta el teu nom, el teu número de col·lecció i el teu certificat personal.
 
 🍷 7,50 € per ampolla
 📦 5,50 € d'enviament
@@ -22,6 +22,7 @@ export default function CompartirPage() {
   const [message, setMessage] = useState<string>(DEFAULT_MESSAGE);
   const [phone, setPhone] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string>('');
 
   const openWhatsApp = () => {
     const target = phone.replace(/\D/g, '');
@@ -32,12 +33,13 @@ export default function CompartirPage() {
   };
 
   const copyMessage = async () => {
+    setCopyError('');
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      alert('No s\'ha pogut copiar automàticament. Selecciona el text i copia\'l a mà.');
+      setCopyError("No s'ha pogut copiar automàticament. Selecciona el text i copia'l a mà.");
     }
   };
 
@@ -169,6 +171,25 @@ export default function CompartirPage() {
             </button>
           </div>
 
+          {copyError ? (
+            <p
+              role="alert"
+              aria-live="assertive"
+              style={{
+                margin: 0,
+                padding: '10px 14px',
+                borderRadius: '10px',
+                border: '1px solid #7f1d1d',
+                background: 'rgba(127, 29, 29, 0.35)',
+                color: '#fecaca',
+                fontSize: '14px',
+                lineHeight: 1.5
+              }}
+            >
+              {copyError}
+            </p>
+          ) : null}
+
           <button
             onClick={() => { setMessage(DEFAULT_MESSAGE); setPhone(''); }}
             style={{
@@ -182,10 +203,11 @@ export default function CompartirPage() {
               border: '1px solid rgba(255,255,255,0.25)',
               cursor: 'pointer',
               textTransform: 'uppercase',
-              letterSpacing: '1px'
+              letterSpacing: '1px',
+              whiteSpace: 'nowrap'
             }}
           >
-            Restaurar missatge original
+            Restaurar missatge
           </button>
         </section>
 

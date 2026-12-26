@@ -110,9 +110,22 @@ async function writeLocal<T>(
   assertStorageAvailable();
   const file = safePath(pathname);
   const content = JSON.stringify(data);
-  const current = await readLocal<T>(pathname);
 
-  if (options.createOnly && current) throw new AlreadyExistsError();
+  // `createOnly` debe ser atómico también en local: dos webhooks concurrentes
+  // pueden leer "no existe" al mismo tiempo. El flag `wx` solo crea el fichero
+  // si no existe, igual que `allowOverwrite: false` en Vercel Blob.
+  if (options.createOnly) {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    try {
+      await fs.writeFile(file, content, { encoding: 'utf8', flag: 'wx' });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new AlreadyExistsError();
+      throw error;
+    }
+    return hashContent(content);
+  }
+
+  const current = await readLocal<T>(pathname);
   if (options.etag && current?.etag !== options.etag) throw new PreconditionFailedError();
 
   await fs.mkdir(path.dirname(file), { recursive: true });

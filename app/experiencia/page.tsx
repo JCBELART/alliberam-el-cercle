@@ -24,6 +24,7 @@ const card: React.CSSProperties = {
   border: '1px solid #2a2a2a',
   borderRadius: '24px',
   boxShadow: '0 30px 60px rgba(0,0,0,0.55)',
+  boxSizing: 'border-box',
 };
 
 function ExperienciaContent() {
@@ -221,7 +222,7 @@ function ExperienciaContent() {
             />
           </section>
 
-          <footer style={{ textAlign: 'center', color: '#6f6f6f', fontSize: '12px', lineHeight: 1.8, maxWidth: '620px' }}>
+          <footer style={{ textAlign: 'center', color: '#9a9a9a', fontSize: '12px', lineHeight: 1.8, maxWidth: '620px' }}>
             <p style={{ margin: 0 }}>Comanda {bottle.orderId} · Codi {bottle.token.slice(0, 10).toUpperCase()}</p>
             <p style={{ margin: '4px 0 0 0' }}>Consum responsable. Venda exclusiva a majors de 18 anys.</p>
           </footer>

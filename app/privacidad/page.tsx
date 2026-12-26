@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
+import ErasureRequestForm from '../../components/ErasureRequestForm';
 import LegalPage from '../../components/LegalPage';
+import { canonicalUrl } from '../../lib/site-url';
 
 export const metadata: Metadata = {
   title: 'Política de privacitat · El Cercle',
   description: 'Com tractem les teves dades personals quan compres a El Cercle.',
+  alternates: { canonical: canonicalUrl('/privacidad') },
 };
 
 export default function PrivacidadPage() {
@@ -11,12 +14,12 @@ export default function PrivacidadPage() {
     <LegalPage
       title="Política de privacitat"
       subtitle="Informació sobre el tractament de dades personals d'acord amb el RGPD i la LOPDGDD."
-      updatedAt="6 de novembre de 2026"
+      updatedAt="11 de novembre de 2026"
       sections={[
         {
           heading: '1. Responsable del tractament',
           paragraphs: [
-            'El responsable del tractament de les teves dades és DELIFUSION FOOD & DRINK S.L., NIF B16449233, Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Pots contactar-nos a hola@alliberamelcercle.digital o al 640 543 626.',
+            'El responsable del tractament de les teves dades és DELIFUSION FOOD & DRINK S.L., NIF B16449233, Calle Moriles 8 Casa 25, 29740 Vélez-Málaga (Málaga). Pots contactar-nos a joancarlesdisseny@hotmail.com o al 640 543 626.',
           ],
         },
         {
@@ -47,14 +50,15 @@ export default function PrivacidadPage() {
         {
           heading: '5. Destinataris i encarregats',
           paragraphs: [
-            'Les teves dades poden ser comunicades als proveïdors que ens ajuden a prestar el servei: Stripe (processament de pagaments), Resend (enviament de correus), Vercel (allotjament i emmagatzematge), el banc per a la verificació dels Bizums i l’empresa de transport encarregada del lliurament.',
+            'Les teves dades poden ser comunicades als proveïdors que ens ajuden a prestar el servei: Stripe (processament de pagaments), Resend (enviament de correus), Vercel (allotjament i emmagatzematge), l’entitat bancària receptora per a la verificació dels pagaments per Bizum i Packlink Pro / les empreses de transport encarregades del lliurament.',
             'Aquests proveïdors actuen com a encarregats del tractament o com a responsables independents segons el cas, i disposen de les garanties adequades. Algunes transferències internacionals poden implicar garanties com les clàusules contractuals tipus aprovades per la Comissió Europea.',
           ],
         },
         {
           heading: '6. Drets de les persones',
           paragraphs: [
-            'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació del tractament i portabilitat enviant un correu a hola@alliberamelcercle.digital, indicant el dret que vols exercir i adjuntant una còpia d’un document identificatiu.',
+            'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació del tractament i portabilitat enviant un correu a joancarlesdisseny@hotmail.com, indicant el dret que vols exercir. Només et demanarem una còpia d’un document identificatiu quan sigui necessari per verificar la teva identitat.',
+            'També pots sol·licitar la supressió de les teves dades directament amb el formulari que trobaràs al final d’aquesta pàgina. La conservació de les factures emeses es manté pel deure legal que ens imposa la normativa fiscal i comptable.',
             'Si consideres que no hem atès correctament la teva sol·licitud, pots presentar una reclamació davant l’Agència Espanyola de Protecció de Dades (www.aepd.es).',
           ],
         },
@@ -66,6 +70,8 @@ export default function PrivacidadPage() {
           ],
         },
       ]}
-    />
+    >
+      <ErasureRequestForm />
+    </LegalPage>
   );
 }

@@ -18,6 +18,8 @@ export interface DiplomaOptions {
   dateStr: string;
   bottles: DiplomaBottle[];
   verifyUrl?: string;
+  /** Contenido del QR impreso. Si no se indica, se usa verifyUrl. */
+  qrUrl?: string;
   batchSize?: number;
 }
 
@@ -28,12 +30,16 @@ export async function generateDiplomaBuffer(options: DiplomaOptions): Promise<Bu
     dateStr,
     bottles,
     verifyUrl,
+    qrUrl,
     batchSize = 500,
   } = options;
 
   // 1. Rutas absolutas seguras para el entorno de Next.js
   const pdfPath = path.join(process.cwd(), 'public', 'Diploma_Base.pdf');
-  const fallbackQrPath = path.join(process.cwd(), 'public', 'qr-final.png');
+  // QR aprobado para el diploma. Se mantiene qr-final.png como respaldo por si
+  // el archivo nuevo no estuviera disponible en el despliegue.
+  const staticQrPath = path.join(process.cwd(), 'public', 'QR_AR.png');
+  const legacyQrPath = path.join(process.cwd(), 'public', 'qr-final.png');
 
   const existingPdfBytes = fs.readFileSync(pdfPath);
   const pdfDoc = await PDFDocument.load(existingPdfBytes);
@@ -89,64 +95,122 @@ export async function generateDiplomaBuffer(options: DiplomaOptions): Promise<Bu
     color: rgb(0.1, 0.1, 0.1),
   });
 
-  // 6. CAJA DE TEXTO BOTELLAS (165 mm x 60 mm)
+  // 6. RECUADRE BLANC: TOTES LES AMPOLLES DINS, SENSE ANNEXOS NI LOGOTIP
+  // El rectangle blanc de la plantilla va de x=51.4 a x=543.9 i de y=211.7 a
+  // y=405.5. Les mides següents deixen un marge de 3 mm a cada banda.
   const boxWidth = mmToPt(165);
   const boxHeight = mmToPt(60);
   const boxCenterX = mmToPt(104.775);
   const boxCenterY = height - mmToPt(188.023);
+  const margin = mmToPt(3);
+  const innerLeft = boxCenterX - boxWidth / 2 + margin;
+  const innerRight = boxCenterX + boxWidth / 2 - margin;
+  const innerWidth = innerRight - innerLeft;
+  const innerTop = boxCenterY + boxHeight / 2 - margin;
+  const innerBottom = boxCenterY - boxHeight / 2 + margin;
+  const listHeight = innerTop - innerBottom;
+  const columnGap = mmToPt(2);
 
-  const visibleBottles = bottles.slice(0, 6);
-  let currentY = boxCenterY + boxHeight / 2 - 15;
-  const currentFontSize = visibleBottles.length > 6 ? 10 : 13;
-  const lineHeight = currentFontSize + 5;
+  // Regla única per a tot el lloc: fins a 12 ampolles, una columna; a partir
+  // de 13, dues columnes. Sense logotip dins del rectangle, tota l'alçada
+  // serveix per a una lletra més gran.
+  const columns = bottles.length > 12 ? 2 : 1;
+  const rows = Math.ceil(bottles.length / columns);
+  const columnWidth = (innerWidth - columnGap * (columns - 1)) / columns;
 
-  visibleBottles.forEach((bottle, index) => {
-    const serial = bottle.serial ?? index + 1;
-    const prefixText = `AMPOLLA NÚM. ${serial} DE ${batchSize} - `.toUpperCase();
-    const bottleNameUpper = bottle.label.toUpperCase();
+  const wineLetter = (wineType?: string) => {
+    if (wineType === 'NEGRE') return 'N';
+    if (wineType === 'BLANC') return 'B';
+    return '';
+  };
+  const fullLine = (bottle: DiplomaBottle, index: number) => {
+    const serial = String(bottle.serial ?? index + 1).padStart(3, '0');
+    const wine = wineLetter(bottle.wineType);
+    return `${serial}/${batchSize} · ${bottle.label.toUpperCase()}${wine ? ` · ${wine}` : ''}`;
+  };
+  const compactLine = (bottle: DiplomaBottle, index: number) => {
+    const serial = String(bottle.serial ?? index + 1);
+    const wine = wineLetter(bottle.wineType);
+    const label = bottle.label.toUpperCase().slice(0, 12);
+    return `${serial}/${batchSize} ${label}${wine ? ` ${wine}` : ''}`;
+  };
 
-    const prefixWidth = fontBold.widthOfTextAtSize(prefixText, currentFontSize);
-    const bottleWidth = fontRegular.widthOfTextAtSize(bottleNameUpper, currentFontSize);
-    const totalLineWidth = prefixWidth + bottleWidth;
-    const startLineX = boxCenterX - totalLineWidth / 2;
+  type BottleLayout = {
+    columns: number;
+    rows: number;
+    fontSize: number;
+    lineHeight: number;
+    columnWidth: number;
+    line: (bottle: DiplomaBottle, index: number) => string;
+  };
 
-    firstPage.drawText(prefixText, {
-      x: startLineX,
-      y: currentY,
-      size: currentFontSize,
-      font: fontBold,
-      color: rgb(0.15, 0.15, 0.15),
-    });
-
-    firstPage.drawText(bottleNameUpper, {
-      x: startLineX + prefixWidth,
-      y: currentY,
-      size: currentFontSize,
-      font: fontRegular,
-      color: rgb(0.15, 0.15, 0.15),
-    });
-
-    currentY -= lineHeight;
-  });
-
-  if (bottles.length > visibleBottles.length) {
-    const remaining = bottles.length - visibleBottles.length;
-    firstPage.drawText(`+ ${remaining} AMPOLLES MÉS A L'ANNEX`.toUpperCase(), {
-      x: boxCenterX - 90,
-      y: currentY - 2,
-      size: 9,
-      font: fontBold,
-      color: rgb(0.35, 0.35, 0.35),
-    });
+  let chosen: BottleLayout | null = null;
+  const fontSizes = [
+    22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5.5,
+    5, 4.5, 4, 3.5, 3,
+  ];
+  for (const fontSize of fontSizes) {
+    const lineHeight = fontSize * 1.15 + 1;
+    if (rows * lineHeight > listHeight) continue;
+    for (const line of [fullLine, compactLine]) {
+      const fits = bottles.every(
+        (bottle, index) =>
+          fontRegular.widthOfTextAtSize(line(bottle, index), fontSize) <=
+          columnWidth - 2
+      );
+      if (fits) {
+        chosen = { columns, rows, fontSize, lineHeight, columnWidth, line };
+        break;
+      }
+    }
+    if (chosen) break;
   }
 
-  // 7. QR DINÁMICO. Cada botella apunta a su experiencia personal.
+  const layout: BottleLayout = chosen ?? {
+    columns,
+    rows,
+    fontSize: 3,
+    lineHeight: Math.max(3.5, listHeight / rows),
+    columnWidth,
+    line: compactLine,
+  };
+
+  // Centrat vertical del bloc de botelles dins del rectangle blanc.
+  const usedHeight = layout.rows * layout.lineHeight;
+  const listTop = innerTop - (listHeight - usedHeight) / 2;
+
+  bottles.forEach((bottle, index) => {
+    const column = Math.floor(index / layout.rows);
+    const row = index % layout.rows;
+    const text = layout.line(bottle, index);
+    const textWidth = fontRegular.widthOfTextAtSize(text, layout.fontSize);
+    const startX =
+      layout.columns === 1
+        ? boxCenterX - textWidth / 2
+        : innerLeft + column * (layout.columnWidth + columnGap) +
+          (layout.columnWidth - textWidth) / 2;
+    const y = listTop - layout.fontSize - row * layout.lineHeight;
+
+    firstPage.drawText(text, {
+      x: startX,
+      y,
+      size: layout.fontSize,
+      font: fontRegular,
+      color: rgb(0.12, 0.12, 0.12),
+    });
+  });
+
+  // 7. QR DEL DIPLOMA.
+  // Sempre apunta a l'experiència AR. Si no es passa qrUrl/verifyUrl, s'usa /ar
+  // per defecte; la imatge QR_AR.png queda només com a últim recurs.
   const qrSize = mmToPt(34);
   const qrX = mmToPt(60.9921) - qrSize / 2;
   const qrY = height - mmToPt(252.8507) - qrSize / 2;
 
-  if (verifyUrl) {
-    const qrBuffer = await QRCode.toBuffer(verifyUrl, {
+  const qrContent =
+    qrUrl || verifyUrl || 'https://www.alliberamelcercle.digital/ar';
+  if (qrContent) {
+    const qrBuffer = await QRCode.toBuffer(qrContent, {
       type: 'png',
       width: 700,
       margin: 1,
@@ -161,7 +225,8 @@ export async function generateDiplomaBuffer(options: DiplomaOptions): Promise<Bu
       height: qrSize,
     });
   } else {
-    const fallbackQrBytes = fs.readFileSync(fallbackQrPath);
+    const staticQrFile = fs.existsSync(staticQrPath) ? staticQrPath : legacyQrPath;
+    const fallbackQrBytes = fs.readFileSync(staticQrFile);
     const qrImage = await pdfDoc.embedPng(fallbackQrBytes);
     firstPage.drawImage(qrImage, {
       x: qrX,
@@ -171,115 +236,7 @@ export async function generateDiplomaBuffer(options: DiplomaOptions): Promise<Bu
     });
   }
 
-  // 8. ANNEX: relación completa cuando hay más de 6 botellas.
-  if (bottles.length > visibleBottles.length) {
-    const rowsPerPage = 26;
-    let page = pdfDoc.addPage([595.28, 841.89]);
-    let cursorY = 0;
-
-    const drawAnnexHeader = (annexPage: typeof page, pageNumber: number) => {
-      const { width } = annexPage.getSize();
-      annexPage.drawText("ALLIBERA'M · EL CERCLE", {
-        x: 50,
-        y: 795,
-        size: 11,
-        font: fontBold,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      annexPage.drawText('ANNEX · RELACIÓ D’AMPOLLES', {
-        x: 50,
-        y: 772,
-        size: 16,
-        font: fontBold,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      annexPage.drawText(`Comanda: ${orderNumber}  ·  Titular: ${buyerText}`, {
-        x: 50,
-        y: 754,
-        size: 8.5,
-        font: fontRegular,
-        color: rgb(0.3, 0.3, 0.3),
-      });
-      annexPage.drawLine({
-        start: { x: 50, y: 744 },
-        end: { x: width - 50, y: 744 },
-        thickness: 0.8,
-        color: rgb(0.75, 0.75, 0.75),
-      });
-      annexPage.drawText('Nº', { x: 52, y: 728, size: 8, font: fontBold, color: rgb(0.35, 0.35, 0.35) });
-      annexPage.drawText('ETIQUETA', { x: 82, y: 728, size: 8, font: fontBold, color: rgb(0.35, 0.35, 0.35) });
-      annexPage.drawText('VI', { x: 285, y: 728, size: 8, font: fontBold, color: rgb(0.35, 0.35, 0.35) });
-      annexPage.drawText('LOT', { x: 355, y: 728, size: 8, font: fontBold, color: rgb(0.35, 0.35, 0.35) });
-      annexPage.drawText('CODI DE VERIFICACIÓ', { x: 405, y: 728, size: 8, font: fontBold, color: rgb(0.35, 0.35, 0.35) });
-      annexPage.drawText(`Pàgina ${pageNumber}`, {
-        x: width - 100,
-        y: 40,
-        size: 8,
-        font: fontRegular,
-        color: rgb(0.5, 0.5, 0.5),
-      });
-      return 714;
-    };
-
-    cursorY = drawAnnexHeader(page, 1);
-    let pageNumber = 1;
-
-    bottles.forEach((bottle, index) => {
-      if (index > 0 && index % rowsPerPage === 0) {
-        page = pdfDoc.addPage([595.28, 841.89]);
-        pageNumber += 1;
-        cursorY = drawAnnexHeader(page, pageNumber);
-      }
-
-      const serial = bottle.serial ?? index + 1;
-      const shortToken = bottle.token ? bottle.token.slice(0, 14).toUpperCase() : '—';
-
-      page.drawText(String(serial).padStart(3, '0'), {
-        x: 52,
-        y: cursorY,
-        size: 8.5,
-        font: fontBold,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      page.drawText(bottle.label.toUpperCase(), {
-        x: 82,
-        y: cursorY,
-        size: 8.5,
-        font: fontRegular,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      page.drawText((bottle.wineType || '—').toUpperCase(), {
-        x: 285,
-        y: cursorY,
-        size: 8.5,
-        font: fontRegular,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      page.drawText(String(bottle.batch ?? 1), {
-        x: 355,
-        y: cursorY,
-        size: 8.5,
-        font: fontRegular,
-        color: rgb(0.1, 0.1, 0.1),
-      });
-      page.drawText(shortToken, {
-        x: 405,
-        y: cursorY,
-        size: 7.5,
-        font: fontRegular,
-        color: rgb(0.35, 0.35, 0.35),
-      });
-
-      page.drawLine({
-        start: { x: 50, y: cursorY - 6 },
-        end: { x: 545, y: cursorY - 6 },
-        thickness: 0.3,
-        color: rgb(0.88, 0.88, 0.88),
-      });
-
-      cursorY -= 22;
-    });
-  }
+  // 8. Un sol document: el PDF de la plantilla, sense pàgines addicionals.
 
   // 9. Retornar com a Buffer
   const pdfBytes = await pdfDoc.save();

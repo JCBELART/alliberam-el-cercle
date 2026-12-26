@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>EL CERCLE - ALLIBERA'M</title>
+    <link>https://www.alliberamelcercle.digital</link>
+    <description>Edició limitada i numerada de 500 ampolles de vi de la Terra Alta, amb certificat d'autenticitat i experiència de realitat augmentada.</description>
+    <item>
+      <g:id>elcercle-blanc</g:id>
+      <g:title>EL CERCLE - Vi Blanc de la Terra Alta - 100% Garnatxa Blanca - Edició limitada 500 ampolles</g:title>
+      <g:description>Ampolla numerada de vi blanc de la Terra Alta, 100% Garnatxa Blanca, 13% vol. Edició limitada i numerada de 500 ampolles. 7,50 € / ampolla + despeses d'enviament segons destinació. Rebràs el certificat oficial de propietat en PDF per correu: imprimeix-lo i escaneja el codi QR imprès amb la càmera del mòbil. Color groc pàl·lid amb ribets verdosos, aromes cítrics i fruita blanca. Premis: Medalla d'Argent Grenaches du Monde 2026, Medalla d'Or 2025, 2024, 2022 i 2021, Gran Or GIROVI 2023 i 2021. Venda només a majors de 18 anys.</g:description>
+      <g:link>https://www.alliberamelcercle.digital/</g:link>
+      <g:image_link>https://www.alliberamelcercle.digital/Botella_Fondo_Negro.jpg</g:image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/BARCELONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/GIRONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/LLEIDA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/SEGADORS.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/TARRAGONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/TAMBOLIRE_BRUC.jpg</g:additional_image_link>
+      <g:price>7.50 EUR</g:price>
+      <g:brand>EL CERCLE</g:brand>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:condition>new</g:condition>
+      <g:availability>in stock</g:availability>
+      <g:google_product_category>421</g:google_product_category>
+      <!-- El port és variable segons destinació (Packlink a la web general).
+           No s'hi posa cap preu fix: es configura com a "calculated at checkout"
+           a Google Merchant Center. El port fix del canal WhatsApp no
+           s'aplica a la web general. -->
+    </item>
+    <item>
+      <g:id>elcercle-negre</g:id>
+      <g:title>EL CERCLE - Vi Negre de la Terra Alta - 100% Garnatxa Negra - Edició limitada 500 ampolles</g:title>
+      <g:description>Ampolla numerada de vi negre de la Terra Alta, 100% Garnatxa Negra, 14,5% vol. Edició limitada i numerada de 500 ampolles. 7,50 € / ampolla + despeses d'enviament segons destinació. Rebràs el certificat oficial de propietat en PDF per correu: imprimeix-lo i escaneja el codi QR imprès amb la càmera del mòbil. Roig cirera madura amb ribets violetes, fruita vermella i matisos especiats. Premis: Medalla d'Or Grenaches du Monde 2026 i 2024, Gran Or GIROVI 2025 i 2024. Venda només a majors de 18 anys.</g:description>
+      <g:link>https://www.alliberamelcercle.digital/</g:link>
+      <g:image_link>https://www.alliberamelcercle.digital/Botella_Fondo_Negro.jpg</g:image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/BARCELONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/GIRONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/LLEIDA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/SEGADORS.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/TARRAGONA.jpg</g:additional_image_link>
+      <g:additional_image_link>https://www.alliberamelcercle.digital/TAMBOLIRE_BRUC.jpg</g:additional_image_link>
+      <g:price>7.50 EUR</g:price>
+      <g:brand>EL CERCLE</g:brand>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:condition>new</g:condition>
+      <g:availability>in stock</g:availability>
+      <g:google_product_category>421</g:google_product_category>
+      <!-- El port és variable segons destinació (Packlink a la web general).
+           No s'hi posa cap preu fix: es configura com a "calculated at checkout"
+           a Google Merchant Center. El port fix del canal WhatsApp no
+           s'aplica a la web general. -->
+    </item>
+  </channel>
+</rss>

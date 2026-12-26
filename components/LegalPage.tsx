@@ -11,11 +11,13 @@ export default function LegalPage({
   subtitle,
   updatedAt,
   sections,
+  children,
 }: {
   title: string;
   subtitle?: string;
   updatedAt: string;
   sections: LegalSection[];
+  children?: React.ReactNode;
 }) {
   return (
     <main
@@ -23,7 +25,7 @@ export default function LegalPage({
         minHeight: '100vh',
         background: '#050505',
         color: '#e6e6e6',
-        padding: '48px 20px 90px 20px',
+        padding: '40px 20px 130px 20px',
         fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
     >
@@ -34,7 +36,7 @@ export default function LegalPage({
           </Link>
           <h1 style={{ fontFamily: 'serif', fontSize: '36px', margin: 0, lineHeight: 1.2 }}>{title}</h1>
           {subtitle ? <p style={{ margin: 0, color: '#9a9a9a', fontSize: '15px', lineHeight: 1.6 }}>{subtitle}</p> : null}
-          <p style={{ margin: 0, color: '#6f6f6f', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
+          <p style={{ margin: 0, color: '#9a9a9a', fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
             Darrera actualització: {updatedAt}
           </p>
         </header>
@@ -51,6 +53,20 @@ export default function LegalPage({
             </section>
           ))}
         </div>
+
+        {children ? (
+          <section
+            style={{
+              borderTop: '1px solid #222222',
+              paddingTop: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            {children}
+          </section>
+        ) : null}
 
         <footer style={{ borderTop: '1px solid #222222', paddingTop: '22px', display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '13px' }}>
           <Link href="/aviso-legal" style={{ color: '#8a8a8a', textDecoration: 'none' }}>Avís legal</Link>

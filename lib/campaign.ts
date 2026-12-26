@@ -21,6 +21,7 @@ export function defaultCampaign(): CampaignState {
     batchSize: BATCH_SIZE,
     soldInBatch: 0,
     totalSold: 0,
+    serialsIssued: 0,
     salesOpen: true,
     updatedAt: new Date().toISOString(),
   };
@@ -77,15 +78,23 @@ export async function allocateItems(inputs: AllocationInput[]): Promise<OrderIte
       cursor = 0;
       items.length = 0;
 
+      // El número de sèrie segueix el comptador de números EMESOS, no les
+      // ampolles venudes: si es reposa una ampolla anul·lada, el número no es
+      // torna a utilitzar mai.
+      let issued = current.serialsIssued ?? current.soldInBatch;
+
       for (const input of inputs) {
-        if (current.soldInBatch >= current.batchSize) {
+        if (issued >= current.batchSize) {
           current.batch += 1;
           current.soldInBatch = 0;
+          issued = 0;
         }
 
-        const serial = current.soldInBatch + 1;
+        const serial = issued + 1;
+        issued += 1;
         current.soldInBatch += 1;
         current.totalSold += 1;
+        current.serialsIssued = issued;
 
         items.push({
           labelId: input.labelId,
@@ -98,9 +107,11 @@ export async function allocateItems(inputs: AllocationInput[]): Promise<OrderIte
 
         cursor += 1;
 
-        if (current.soldInBatch >= current.batchSize) {
+        if (issued >= current.batchSize) {
           current.batch += 1;
           current.soldInBatch = 0;
+          issued = 0;
+          current.serialsIssued = 0;
         }
       }
 
@@ -128,6 +139,7 @@ export async function startNewBatch(): Promise<CampaignState> {
   return updateJson<CampaignState>(CAMPAIGN_PATH, defaultCampaign(), (current) => {
     current.batch += 1;
     current.soldInBatch = 0;
+    current.serialsIssued = 0;
     current.updatedAt = new Date().toISOString();
     return current;
   });

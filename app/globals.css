@@ -3,10 +3,18 @@
 @tailwind components;
 @tailwind utilities;
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
   background-color: #000000;
   color: #ffffff;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* Forzar que al hacer scroll o anclarse a un bloque, se quede alineado arriba con margen */
@@ -14,10 +22,23 @@ section, [id] {
   scroll-margin-top: 2rem;
 }
 
-/* Estilos globales minimalistas y sobrios en mayúsculas */
+/* Lectura natural en els paràgrafs; majúscules reservades a títols curts,
+   etiquetes i botons. Millora molt la llegibilitat i la confiança. */
 body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  text-transform: uppercase;
+  text-transform: none;
+}
+
+/* Evita que qualsevol imatge o bloc forci scroll horitzontal en mòbil. */
+img,
+picture,
+video,
+canvas,
+svg {
+  max-width: 100%;
 }
 
 /* Ocultar scrollbar en contenedores si es necesario manteniendo funcionalidad */
@@ -27,4 +48,785 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* El correu y las contraseñas se muestran tal cual se escriben: en mayúsculas
+   muchos usuarios no reconocen lo que han tecleado. */
+input[type="email"],
+input[type="url"],
+input[type="password"] {
+  text-transform: none;
+}
+
+/* --- Accesibilidad --- */
+
+/* Si ja s'ha confirmat l'edat o les cookies, la capa no s'arriba a pintar mai:
+   abans es veia aparèixer i desaparèixer en hidratar-se la pàgina. */
+html.age-ok .age-gate,
+html.cookies-ok .cookie-banner {
+  display: none !important;
+}
+
+/* Foco visible y consistente: imprescindible para navegar con teclado.
+   No se toca el diseño en reposo; solo aparece al enfocar. */
+:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 3px;
+}
+
+/* En superficies oscuras el foco dorado también se ve bien; se refuerza en
+   enlaces y controles para que nunca quede oculto por overflow. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 3px;
+}
+
+/* Respeta a quien pide menos movimiento (mareos, vértigo, epilepsia). */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Texto solo para lectores de pantalla. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Targeta flotant de "DUBTES?" ---
+   Cercle petit, fix a la cantonada superior dreta, alineat amb el logo i
+   centrat amb el botó A+ que va just a sota. No es mou en fer scroll. */
+.dubtes-badge {
+  position: fixed;
+  top: 24px;
+  /* Centrat exactament sobre el botó A+ de sota: mateixa amplada (110 px) i
+     mateixa fórmula de posicionament, així els dos eixos coincideixen. */
+  right: max(12px, calc(25% - clamp(36.125px, 9.775vw, 84px) - 55px));
+  z-index: 950;
+  /* Capa pròpia de composició: a iOS Safari els position: fixed sense capa
+     poden "viatjar" amb el contingut mentre es fa scroll. */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ffd700, #d4af37 60%, #b8860b);
+  box-shadow: -5px 7.5px 17px rgba(0, 0, 0, 0.85), inset 0 1.5px 3px rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #111111;
+  padding: 10px;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  border: 1.5px solid #111111;
+  text-align: center;
+  line-height: 1;
+}
+
+.dubtes-badge:hover {
+  transform: translateZ(0) scale(1.06);
+}
+
+.dubtes-badge .dubtes-dashed {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px dashed #111111;
+  pointer-events: none;
+}
+
+.dubtes-badge .dubtes-title {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dubtes-badge .dubtes-phone {
+  display: block;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 900;
+  margin: 5px 0 3px 0;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dubtes-badge .dubtes-name {
+  display: block;
+  width: 100%;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+@media (max-width: 767.99px) {
+  /* El cercle original de l'escriptori (220 px) reduït, amb prou mida perquè
+     el telèfon es llegeixi bé. Queda fix a la cantonada superior dreta.
+     Al mòbil tot va un 10 % més petit: cercle 72 → 64,8 px i botó A+
+     84 → 75,6 px, de manera que el cercle queda exactament centrat sobre
+     el botó (diferència de radis: (75,6 − 64,8) / 2 = 5,4 px). */
+  .dubtes-badge {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    right: max(7.4px, calc(25% - clamp(36.125px, 9.775vw, 84px) - 32.4px));
+    transform: translateZ(0);
+    width: 64.8px;
+    height: 64.8px;
+    padding: 4.5px;
+    border-width: 1.35px;
+    text-align: center;
+    line-height: 1;
+    box-shadow: -3px 4.5px 10px rgba(0, 0, 0, 0.85), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  }
+
+  .dubtes-badge:hover {
+    transform: translateZ(0) scale(1.05);
+  }
+
+  .dubtes-badge .dubtes-dashed {
+    inset: 3.6px;
+    border-width: 1px;
+  }
+
+  .dubtes-badge .dubtes-title {
+    display: block;
+    width: 100%;
+    font-size: 9px;
+    letter-spacing: 0.6px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .dubtes-badge .dubtes-phone {
+    display: block;
+    width: 100%;
+    font-size: 8.1px;
+    margin: 2.25px 0 0 0;
+    letter-spacing: 0;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* El nom complet no hi cap llegible en 64,8 px; queda a l'escriptori. */
+  .dubtes-badge .dubtes-name {
+    display: none;
+  }
+}
+
+/* --- Mode fàcil (lletra gran) ---
+   S'activa amb el botó "LLETRA GRAN". Apuja tota la pàgina un 12 % i posa els
+   textos correguts en minúscules. Els títols i els botons es queden en
+   majúscules per no canviar la identitat visual. */
+html.easy-mode {
+  zoom: 1.12;
+}
+
+/* En mòbils ja hi ha poc espai: s'apuja una mica menys perquè res quedi tallat. */
+@media (max-width: 520px) {
+  html.easy-mode {
+    zoom: 1.08;
+  }
+}
+
+/* Textos llargs en minúscules (més llegibles amb presbícia). */
+html.easy-mode * {
+  text-transform: none !important;
+}
+
+/* Títols i botons conserven les majúscules de la marca. */
+html.easy-mode :is(h1, h2, h3, h4, h5, h6, button) {
+  text-transform: uppercase !important;
+}
+
+/* --- Botó A+ apilat ---
+   A totes les mides i a totes les pàgines: el símbol a dalt i l'etiqueta a
+   baix, tots dos centrats respecte de l'amplada del botó. */
+.easy-toggle {
+  width: 84px;
+  white-space: nowrap;
+  /* Capa pròpia de composició: manté el botó enganxat a la finestra a iOS. */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.easy-toggle > span:first-child {
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+.easy-toggle .easy-toggle-label {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (max-width: 767.99px) {
+  /* Mòbil: el botó és un 10 % més estret que a l'escriptori (75,6 px), però
+     l'alçada es manté en 44 px: és la mida mínima d'un objectiu tàctil
+     còmode i el cercle DUBTES ja la compleix. */
+  .easy-toggle {
+    width: 75.6px;
+    min-height: 44px !important;
+  }
+
+  .easy-toggle > span:first-child {
+    font-size: 13.5px !important;
+  }
+
+  .easy-toggle .easy-toggle-label {
+    font-size: 7.2px;
+  }
+
+  /* A la pàgina d'inici el botó queda sota el cercle de DUBTES, però centrat
+     en l'espai buit entre el marge dret del logo i el marge dret de la
+     pantalla (no pas centrat sota el cercle). */
+  .easy-toggle-home {
+    top: calc(88px + env(safe-area-inset-top, 0px)) !important;
+    /* Centre = (margeDretDelLogo + ampladaPantalla) / 2.
+       El logo va centrat, així que el seu marge dret és 50% + ampleLogo/2.
+       D'aquí: right = 25% − ampleLogo/4 − ampleBotó/2 (37,8 = 75,6 / 2).
+       ampleLogo = el mateix clamp que el logo de la portada. */
+    right: max(2px, calc(25% - clamp(36.125px, 9.775vw, 84px) - 37.8px)) !important;
+  }
+}
+
+/* --- A l'escriptori ---
+   El cercle ja no va a mitja alçada: queda fix a dalt a la dreta, a l'alçada
+   del logo, i el botó A+ se situa a sota, centrat entre el logo i el marge
+   dret de la pàgina. */
+@media (min-width: 768px) {
+  /* Cercle de DUBTES: es repeteixen aquí els valors d'escriptori perquè, quan
+     la consulta de mitjans cau exactament a 768 px (pantalles amb escala al
+     125 %), no es barregin la mida de mòbil i la d'escriptori. */
+  .dubtes-badge {
+    top: 24px;
+    right: max(12px, calc(25% - clamp(36.125px, 9.775vw, 84px) - 55px));
+    width: 110px;
+    height: 110px;
+    padding: 10px;
+    border-width: 1.5px;
+    box-shadow: -5px 7.5px 17px rgba(0, 0, 0, 0.85), inset 0 1.5px 3px rgba(255, 255, 255, 0.8);
+  }
+
+  .dubtes-badge:hover {
+    transform: translateZ(0) scale(1.06);
+  }
+
+  .dubtes-badge .dubtes-dashed {
+    inset: 5px;
+  }
+
+  .dubtes-badge .dubtes-title {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .dubtes-badge .dubtes-phone {
+    font-size: 11px;
+    margin: 5px 0 3px 0;
+    letter-spacing: 0.5px;
+  }
+
+  .dubtes-badge .dubtes-name {
+    display: block;
+    font-size: 7.5px;
+    letter-spacing: 0.2px;
+  }
+
+  .easy-toggle {
+    width: 110px;
+    min-height: 44px !important;
+  }
+
+  .easy-toggle .easy-toggle-label {
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  .easy-toggle > span:first-child {
+    font-size: 17px !important;
+  }
+
+  .easy-toggle-home {
+    top: 146px !important; /* 24 (marge) + 110 (cercle) + 12 (separació) */
+    /* Mateixa fórmula que al mòbil, amb el botó de 110 px (55 px de radi). */
+    right: max(12px, calc(25% - clamp(36.125px, 9.775vw, 84px) - 55px)) !important;
+    transform: translateZ(0) !important;
+  }
+}
+
+/* --- Botó d'ajuda de la campanya NOUS CLIENTS ---
+   Se situa a la franja negra dreta (fora de la targeta principal de 950 px
+   a escriptori) perquè no tapi text ni botons. En mòbil es compacta
+   visualment per deixar lliure l'àrea dels formularis i botons d'acció. */
+.help-chat-float {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  right: max(12px, calc((100vw - 950px) / 2 - 126px));
+  /* Manté compatibilitat de referència amb el cercle DUBTES: clamp(36.125px, 9.775vw, 84px) */
+  z-index: 960;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.help-chat-button {
+  box-sizing: border-box;
+  width: 88px;
+  min-height: 88px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  transform: scale(0.72);
+  transform-origin: bottom right;
+}
+
+.help-chat-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.help-chat-label {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 1219px) {
+  .help-chat-float {
+    right: 12px;
+  }
+}
+
+@media (max-width: 767.99px) {
+  .help-chat-float {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    right: 10px;
+  }
+
+  body.has-sticky-cart .help-chat-float {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 768px) {
+  .help-chat-float {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .help-chat-button {
+    width: 110px;
+    min-height: 110px;
+    font-size: 15px;
+    transform: none;
+  }
+
+  .help-chat-icon {
+    font-size: 32px;
+  }
+
+  .help-chat-label {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+}
+
+@media (min-width: 1220px) {
+  .help-chat-float {
+    right: max(16px, calc((100vw - 950px) / 2 - 128px));
+  }
+}
+
+/* --- Layouts responsius del flux de compra --- */
+.elcercle-shell {
+  width: 100%;
+  max-width: 950px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+  position: relative;
+}
+
+.elcercle-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.elcercle-stepper {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 680px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 8px 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
+}
+
+.elcercle-step-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.elcercle-step-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.elcercle-step-btn[aria-current="step"] {
+  color: #ffffff;
+  background: rgba(212, 175, 55, 0.18);
+  border-color: rgba(212, 175, 55, 0.75);
+}
+
+.elcercle-step-btn[data-complete="true"]:not([aria-current="step"]) {
+  color: #e9d595;
+}
+
+.elcercle-step-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.elcercle-step-btn[aria-current="step"] .elcercle-step-circle {
+  background: #d4af37;
+  color: #111111;
+  border-color: #d4af37;
+}
+
+.elcercle-step-btn[data-complete="true"]:not([aria-current="step"]) .elcercle-step-circle {
+  border-color: rgba(212, 175, 55, 0.7);
+  color: #d4af37;
+}
+
+.elcercle-step-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  .elcercle-stepper {
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 999px;
+  }
+
+  .elcercle-step-btn {
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+  }
+
+  .elcercle-step-label {
+    font-size: 11px;
+  }
+}
+
+/* Galeria de les 9 etiquetes a la portada */
+.elcercle-hero-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .elcercle-hero-gallery {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.elcercle-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .elcercle-compare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.elcercle-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .elcercle-trust-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Graella d'etiquetes del pas 3: zero desbordament en mòbil */
+.elcercle-label-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+@media (min-width: 520px) {
+  .elcercle-label-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (min-width: 820px) {
+  .elcercle-label-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+/* Formularis del pas 4: sempre dins de l'amplada de pantalla */
+.elcercle-form-grid-2,
+.elcercle-form-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .elcercle-form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .elcercle-form-grid-3 {
+    grid-template-columns: 1.4fr 0.8fr 1fr;
+    gap: 16px;
+  }
+}
+
+.elcercle-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.elcercle-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e0e0e0;
+  letter-spacing: 0.3px;
+}
+
+.elcercle-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  background-color: #0d0d0d;
+  border: 1px solid #444444;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1.3;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.elcercle-input:focus {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25);
+}
+
+.elcercle-input[aria-invalid="true"],
+.elcercle-input:user-invalid {
+  border-color: #f87171;
+}
+
+/* Barra fixa de carret al pas 3 */
+.elcercle-sticky-cart {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 940;
+  background: rgba(12, 12, 12, 0.96);
+  border-top: 1px solid rgba(212, 175, 55, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.8);
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px;
+}
+
+.elcercle-sticky-cart-inner {
+  max-width: 950px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Navegació superior compacta de marca */
+.elcercle-topnav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 18px;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.elcercle-topnav a {
+  color: #cfcfcf;
+  text-decoration: none;
+  padding: 4px 2px;
+  transition: color 0.15s ease;
+}
+
+.elcercle-topnav a:hover {
+  color: #d4af37;
+}
+
+/* Millor contrast i llegibilitat en pàgines de text */
+.elcercle-readable p,
+.elcercle-readable li {
+  text-transform: none;
+}
+
+/* --- DUBTES + A+ en el flux de la pàgina (vegeu lib/pin.ts) ---
+   El cercle i el botó conserven exactament la posició de sempre (top/right de
+   les regles de dalt), però en lloc de quedar clavats a la finestra
+   (position: fixed) queden en el flux (position: absolute): mateix aspecte al
+   principi, però es desplacen amb el contingut. Tots dos amb el mateix
+   z-index perquè cap contingut els tapi. */
+.dubtes-badge-flow,
+.easy-toggle-flow {
+  position: absolute !important;
+  z-index: 950 !important;
+  -webkit-transform: none !important;
+  transform: none !important;
+  -webkit-backface-visibility: visible !important;
+  backface-visibility: visible !important;
+  will-change: auto !important;
+}
+
+.dubtes-badge-flow:hover {
+  -webkit-transform: none !important;
+  transform: none !important;
+}
+
+/* --- Endurecimiento táctil SOLO del canal WhatsApp ---
+   En WebKit de iOS (Safari y Chrome para iPhone) el canvas del confeti o un
+   input con letra pequeña pueden provocar zoom automático y dejar los botones
+   sin respuesta. Estas reglas están limitadas a #whatsapp-page: la web general
+   no se ve afectada. */
+#whatsapp-page canvas {
+  pointer-events: none !important;
+}
+
+#whatsapp-page button {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#whatsapp-page input:not([data-testid="whatsapp-custom-name"]),
+#whatsapp-page textarea {
+  font-size: 16px !important;
 }

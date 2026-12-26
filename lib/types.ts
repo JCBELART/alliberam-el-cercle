@@ -59,14 +59,59 @@ export interface Order {
   marketingConsent: boolean;
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
+  /** Transportista elegido por el cliente en la web general (Packlink). */
+  shippingChoice?: {
+    optionId: string;
+    carrier: string;
+    name: string;
+    kind: 'home' | 'pickup';
+    priceCents: number;
+    transitHours: number | null;
+    verified: boolean;
+  };
+  /** Referencia del borrador de envío creado en Packlink tras el pago. */
+  packlinkShipmentReference?: string;
+  /** URL de la etiqueta de Packlink, si estaba disponible al crear el borrador. */
+  packlinkLabelUrl?: string;
+  packlinkShipmentCreatedAt?: string;
+  /** Último error al crear el envío (no cambia el estado del pedido). */
+  packlinkShipmentError?: string;
+  /** Número fiscal correlatiu (sèrie A) assignat en emetre la factura. */
+  invoiceNumber?: string;
+  invoiceIssuedAt?: string;
+  /** Número de la factura rectificativa (sèrie R) d'un reembossament. */
+  creditNoteNumber?: string;
+  creditNoteIssuedAt?: string;
+  /** Historial de rectificatives (un reembossament parcial pot generar-ne més d'una). */
+  creditNotes?: Array<{
+    number: string;
+    amount: number;
+    issuedAt: string;
+    reference: string;
+  }>;
+  /** Import reembossat en cèntims (pot ser parcial). */
+  refundedAmount?: number;
+  /** Últim error de pagament informat per Stripe (no canvia l'estat). */
+  lastPaymentError?: string;
   paidAt?: string;
   confirmedAt?: string;
   shippedAt?: string;
   cancelledAt?: string;
   refundedAt?: string;
+  /** Últim correu enviat al client (factura o certificat). */
   emailSentAt?: string;
+  /** Factura enviada en registrar la comanda (canal WhatsApp). */
+  invoiceEmailSentAt?: string;
+  /** Certificat enviat en confirmar la comanda. */
+  certificateEmailSentAt?: string;
   emailError?: string;
   adminNotes?: string;
+  /** Marca de supressió de dades personals (RGPD). */
+  dataErasure?: {
+    requestedAt?: string;
+    executedAt: string;
+    actor: string;
+  };
 }
 
 export interface OrderSummary {
@@ -91,6 +136,12 @@ export interface CampaignState {
   batchSize: number;
   soldInBatch: number;
   totalSold: number;
+  /**
+   * Números de sèrie ja emesos en aquesta tirada. Normalment coincideix amb
+   * soldInBatch, però es descompta quan es reposa una ampolla anul·lada perquè
+   * cap número de certificat es pugui emetre dues vegades.
+   */
+  serialsIssued?: number;
   salesOpen: boolean;
   updatedAt: string;
 }

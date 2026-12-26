@@ -1,0 +1,15 @@
+# Mestres d'imatge: no calen al desplegament (les versions optimitzades ja
+# són a public/img). Vegeu scripts/optimize-images.mjs.
+assets-source
+
+# Còpies de seguretat de les dades de producció: mai al desplegament
+# (contenen dades personals de clients).
+backups
+
+# Còpies de seguretat del codi (web, AR, etiquetes): no es despleguen.
+_WEB_ABANS_*
+_AR_APROVADA_*
+
+# Notes internes (pla DMARC): no calen al desplegament.
+docs
+

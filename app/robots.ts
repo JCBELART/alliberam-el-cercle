@@ -1,17 +1,16 @@
 import type { MetadataRoute } from 'next';
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.alliberamelcercle.digital';
+import { SITE_URL } from '../lib/site-url';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/experiencia', '/whatsapp'],
-        disallow: ['/admin', '/api', '/gracies', '/compartir'],
+        allow: '/',
+        disallow: ['/admin', '/api/', '/gracies', '/ar'],
       },
     ],
-    sitemap: `${BASE_URL}/sitemap.xml`,
-    host: BASE_URL,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

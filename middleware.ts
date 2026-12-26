@@ -16,7 +16,7 @@ function securityHeaders(response: NextResponse): NextResponse {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set(
     'Permissions-Policy',
-    'camera=(self), microphone=(), geolocation=(), payment=(self)'
+    'camera=(self), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://checkout.stripe.com")'
   );
   response.headers.set('X-DNS-Prefetch-Control', 'on');
   return response;

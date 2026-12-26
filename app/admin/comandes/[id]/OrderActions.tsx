@@ -37,11 +37,13 @@ export default function OrderActions({
   status,
   hasItems,
   emailSent,
+  erased,
 }: {
   orderId: string;
   status: OrderStatus;
   hasItems: boolean;
   emailSent: boolean;
+  erased: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -67,6 +69,10 @@ export default function OrderActions({
         setMessage('Comanda confirmada i ampolles assignades.');
       } else if (action === 'resend') {
         setMessage('Certificat enviat per correu.');
+      } else if (action === 'erase') {
+        setMessage(
+          `Dades personals esborrades. Leads eliminats: ${data?.deletedLeads ?? 0}. Etiquetes anonimitzades: ${data?.tokensAnonymized ?? 0}.`
+        );
       } else {
         setMessage('Canvi desat.');
       }
@@ -161,6 +167,56 @@ export default function OrderActions({
         >
           Desar notes
         </button>
+      </div>
+
+      <div
+        style={{
+          border: '1px solid #4a2a2a',
+          borderRadius: '10px',
+          padding: '14px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        }}
+      >
+        <span style={{ fontSize: '12px', color: '#f87171', letterSpacing: '1px', textTransform: 'uppercase' }}>
+          Protecció de dades (RGPD)
+        </span>
+        {erased ? (
+          <p style={{ margin: 0, fontSize: '13px', color: '#8a8a8a' }}>
+            Dades personals ja esborrades. Les factures es conserven pel deure legal.
+          </p>
+        ) : (
+          <>
+            <p style={{ margin: 0, fontSize: '13px', color: '#a9a9a9', lineHeight: 1.6 }}>
+              Anonimitza el nom, el correu, el telèfon i l’adreça, elimina els leads i les
+              dades de personalització. No es pot desfer.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Esborrar les dades personals d’aquesta comanda? Aquesta acció no es pot desfer.'
+                  )
+                ) {
+                  run('erase', { confirm: true });
+                }
+              }}
+              disabled={busy !== null}
+              style={{
+                ...btn,
+                alignSelf: 'flex-start',
+                borderColor: '#7f1d1d',
+                background: '#2a1414',
+                color: '#fca5a5',
+                opacity: busy ? 0.6 : 1,
+              }}
+            >
+              {busy === 'erase' ? 'Esborrant...' : 'Esborrar dades personals'}
+            </button>
+          </>
+        )}
       </div>
 
       {message ? <p style={{ color: '#4ade80', margin: 0, fontSize: '13px' }}>{message}</p> : null}

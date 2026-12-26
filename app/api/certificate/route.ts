@@ -51,7 +51,8 @@ export async function GET(request: Request) {
         batch: item.batch,
         token: item.token,
       })),
-      verifyUrl: `${siteUrl}/experiencia?token=${encodeURIComponent(token)}`,
+      // El QR del diploma obre directament l'experiència AR.
+      qrUrl: `${siteUrl}/ar`,
       batchSize: 500,
     });
 

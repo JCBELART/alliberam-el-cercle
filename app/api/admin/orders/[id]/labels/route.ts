@@ -59,7 +59,7 @@ export async function GET(_request: Request, { params }: { params: { id: string 
         color: rgb(0.98, 0.98, 0.98),
       });
 
-      page.drawText("ALLIBERA'M · EL CERCLE", {
+      page.drawText("EL CERCLE", {
         x: x + 16,
         y: yTop - 26,
         size: 8,
